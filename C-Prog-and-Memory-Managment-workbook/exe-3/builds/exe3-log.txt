@@ -13,7 +13,7 @@ sample_rate offset:       16
 channel_count offset:     18
 frame_index offset:       20
 audio frame header size: 24
-size diff is -104 bytes
+size diff is 8 bytes
 
 === Buffer metadata optimization ===
 Unoptimized size: 40 bytes

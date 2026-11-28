@@ -9,7 +9,7 @@
 /* Macro Constants */
 #define BIQUAD_COEFFS           3
 #define BIQUAD_ORDER            (BIQUAD_COEFFS - 1)
-#define AUDIO_HEADER_SIZE       (8 + 64 + 16 + 8 + 32) //in bytes
+#define AUDIO_HEADER_SIZE       (1 + 8 + 2 + 1 + 4) //in bytes
 struct FirFilter {
     const float *coeffs;
     uint32_t num_of_taps;
