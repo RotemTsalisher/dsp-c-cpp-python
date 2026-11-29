@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C Pointer Arithmetic — Interactive Coding Workbook</title>
+<style>
+:root{
+  --ink:#162033;--muted:#5e6b80;--paper:#f5f7fb;--card:#fff;--line:#dce3ee;
+  --blue:#1769e0;--blue2:#e9f2ff;--navy:#0c2d57;--green:#087f5b;--green2:#e8f7f1;
+  --amber:#a35a00;--amber2:#fff3df;--red:#b42318;--red2:#fff0ee;--code:#111827;
+  --shadow:0 8px 25px rgba(27,49,83,.09);--radius:16px;
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+a{color:var(--blue)}
+header{background:linear-gradient(135deg,#09274d,#0b4b8c 60%,#1769e0);color:#fff;padding:64px 24px 54px}
+.hero{max-width:1120px;margin:auto;display:grid;grid-template-columns:1.6fr .8fr;gap:36px;align-items:center}
+.eyebrow{text-transform:uppercase;letter-spacing:.15em;font-weight:800;font-size:.78rem;color:#a9d2ff}
+h1{font-size:clamp(2.3rem,5vw,4.6rem);line-height:1.03;margin:.25em 0 .25em;letter-spacing:-.04em}
+.subtitle{font-size:1.15rem;max-width:720px;color:#dcecff}
+.hero-card{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.23);border-radius:22px;padding:24px;backdrop-filter:blur(8px)}
+.hero-card strong{font-size:2.1rem;display:block}.hero-card span{color:#dcecff}
+.layout{max-width:1280px;margin:auto;display:grid;grid-template-columns:285px minmax(0,1fr);gap:28px;padding:28px 22px 80px}
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+nav h2{font-size:1rem;margin:0 0 10px}nav a{display:block;text-decoration:none;color:#33435e;padding:7px 9px;border-radius:8px;font-size:.91rem}nav a:hover{background:var(--blue2);color:var(--blue)}
+.progress-wrap{margin:12px 0 16px}.progress-bar{height:10px;background:#e5eaf2;border-radius:999px;overflow:hidden}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#22a06b,#54d39a);transition:width .25s}.progress-text{font-size:.82rem;color:var(--muted);margin-top:6px}
+main{min-width:0}.card,section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(20px,3vw,38px);margin-bottom:26px;scroll-margin-top:18px}
+section h2{font-size:clamp(1.55rem,3vw,2.25rem);line-height:1.18;margin:0 0 8px;color:var(--navy);letter-spacing:-.025em}
+section h3{margin-top:1.7em;color:#173c68}.kicker{color:var(--blue);font-weight:800;text-transform:uppercase;letter-spacing:.1em;font-size:.75rem}.lead{font-size:1.08rem;color:#44536a}
+.objectives{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:0;list-style:none}.objectives li{background:#f4f7fb;border-left:4px solid var(--blue);padding:10px 13px;border-radius:8px}
+.callout{padding:15px 17px;border-radius:12px;margin:17px 0;border-left:5px solid}.note{background:var(--blue2);border-color:var(--blue)}.warning{background:var(--amber2);border-color:#e08a00}.danger{background:var(--red2);border-color:var(--red)}.success{background:var(--green2);border-color:var(--green)}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em}p code,li code,td code{background:#edf1f7;padding:.12em .35em;border-radius:5px;color:#173b69}
+pre{position:relative;background:var(--code);color:#e6edf7;border-radius:13px;padding:20px;overflow:auto;line-height:1.5;border:1px solid #263248}pre code{font-size:.89rem}.copy{position:absolute;top:9px;right:9px;border:1px solid #475569;background:#1f2937;color:#fff;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:.75rem}
+.diagram{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;background:#f5f8fc;border:1px solid var(--line);border-radius:12px;padding:16px;color:#193552}
+.exercise{border:1px solid #cfd9e8;border-radius:14px;margin:20px 0;overflow:hidden}.exercise-head{display:flex;gap:12px;align-items:flex-start;background:#f5f8fc;padding:15px 17px;border-bottom:1px solid #dce3ee}.exercise-head h3{margin:0;color:#173c68;font-size:1.06rem}.exercise-body{padding:17px}.done{width:20px;height:20px;accent-color:var(--green);flex:0 0 auto;margin-top:2px}.tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:3px 8px;font-weight:800;background:#e8eef7;color:#496078;margin-left:auto;white-space:nowrap}.tag.debug{background:#fff0ee;color:#a4332a}.tag.code{background:#e8f7f1;color:#087f5b}.tag.predict{background:#fff3df;color:#8a4e00}
+textarea{width:100%;min-height:110px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;background:#fbfdff;color:#172033}textarea:focus{outline:3px solid #d9eaff;border-color:var(--blue)}
+details{border:1px solid #b9dacd;background:#f1fbf7;border-radius:10px;margin-top:14px}summary{cursor:pointer;padding:11px 14px;font-weight:750;color:#096b4d}details>div{padding:0 14px 14px}.solution pre{margin-bottom:0}
+table{width:100%;border-collapse:collapse;margin:15px 0;display:block;overflow:auto}th,td{padding:10px 12px;border:1px solid var(--line);text-align:left;vertical-align:top}th{background:#edf3fb;color:#173c68}
+.quiz label{display:block;padding:7px 9px;border-radius:7px}.quiz label:hover{background:#f2f6fb}.check-answer{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}.feedback{display:inline-block;margin-left:8px;font-weight:700}
+.chapter-check{display:flex;align-items:center;gap:10px;background:#edf9f4;border:1px solid #badfce;padding:12px 14px;border-radius:12px;margin-top:22px;font-weight:750}.chapter-check input{width:21px;height:21px;accent-color:var(--green)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pill{display:inline-block;background:#e9f2ff;color:#145ebd;border-radius:999px;padding:4px 9px;font-weight:750;font-size:.78rem;margin:2px}.small{font-size:.88rem;color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:8px 20px 55px}.reset{border:1px solid #cbd5e1;background:#fff;color:#3e4a5e;border-radius:8px;padding:7px 10px;cursor:pointer;width:100%;margin-top:10px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.layout{grid-template-columns:1fr}nav{position:relative;top:0;max-height:none}.two-col{grid-template-columns:1fr}}
+@media print{body{background:#fff}header{padding:28px;color:#000;background:#fff;border-bottom:2px solid #000}.subtitle,.eyebrow{color:#333}.layout{display:block;padding:0}.hero-card,nav,.copy,.reset{display:none}section,.card{box-shadow:none;break-inside:avoid;border:1px solid #aaa}details{display:block}details>div{display:block}.exercise{break-inside:avoid}textarea{min-height:70px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Hands-on C workbook</div>
+      <h1>Pointer Arithmetic</h1>
+      <p class="subtitle">A progressive, experiment-driven course on arrays, byte offsets, object representation, <code>memcpy</code>, dynamic memory, multidimensional arrays, and the boundaries of defined C behavior.</p>
+      <span class="pill">C17 / C23 friendly</span><span class="pill">42 exercises</span><span class="pill">Solutions included</span>
+    </div>
+    <div class="hero-card"><strong>Predict → Run → Explain</strong><span>Do not begin by running the sample. First write what you think will happen, then compile, observe, and explain the result.</span></div>
+  </div>
+</header>
+<div class="layout">
+<nav aria-label="Workbook navigation">
+  <h2>Workbook progress</h2>
+  <div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">0 of 42 exercises complete</div></div>
+  <a href="#start">Start here</a><a href="#ch1">1. The scaling rule</a><a href="#ch2">2. Arrays and pointers</a><a href="#ch3">3. Dereferencing expressions</a><a href="#ch4">4. Bounds and one-past</a><a href="#ch5">5. Subtraction and comparison</a><a href="#ch6">6. Raw bytes safely</a><a href="#ch7">7. memcpy and offsets</a><a href="#ch8">8. void* and casts</a><a href="#ch9">9. Structs and padding</a><a href="#ch10">10. Endianness</a><a href="#ch11">11. Dynamic memory</a><a href="#ch12">12. Multidimensional arrays</a><a href="#ch13">13. Pointer-to-pointer</a><a href="#ch14">14. Debugging UB</a><a href="#ch15">15. Capstone labs</a><a href="#reference">Reference sheet</a>
+  <button class="reset" id="resetProgress">Reset saved progress</button>
+</nav>
+<main>
+<section id="start">
+  <div class="kicker">Orientation</div><h2>How to use this workbook</h2>
+  <p class="lead">Pointer arithmetic becomes much easier when you separate three questions: <strong>what type is the pointer, what object/array does it point into, and is the resulting pointer legal to form or dereference?</strong></p>
+  <ul class="objectives"><li>Predict before compiling.</li><li>Compile with strict warnings.</li><li>Use sanitizers to expose mistakes.</li><li>Explain addresses as offsets, not magic numbers.</li></ul>
+  <h3>Recommended setup</h3>
+  <p>Save each program as <code>lab.c</code>. Build with GCC or Clang:</p>
+  <pre><code>cc -std=c17 -Wall -Wextra -Wpedantic -Wconversion -g \
+   -fsanitize=address,undefined lab.c -o lab
+./lab</code></pre>
+  <div class="callout note"><strong>Compiler note:</strong> MSVC uses different sanitizer and warning flags. The language concepts remain the same.</div>
+  <h3>The experiment loop</h3>
+  <ol><li>Read the code without running it.</li><li>Write your prediction in the workbook.</li><li>Compile with warnings enabled.</li><li>Run only code that is intended to be defined.</li><li>Compare the observation with your prediction.</li><li>For deliberately broken code, use the compiler/sanitizer output and then repair it.</li></ol>
+  <div class="callout danger"><strong>Safety boundary:</strong> Some exercises contain intentionally invalid code. They are clearly marked “Debug.” Do not use such patterns in production, and do not assume undefined behavior will reliably crash.</div>
+</section>
+
+<section id="ch1">
+  <div class="kicker">Chapter 1</div><h2>The scaling rule: <code>p + i</code></h2>
+  <p class="lead">For a pointer <code>T *p</code>, <code>p + i</code> advances by <code>i</code> elements of type <code>T</code>—conceptually <code>i * sizeof(T)</code> bytes.</p>
+  <div class="diagram">T *p
+p + 0  → element 0
+p + 1  → element 1  (address advances by sizeof(T))
+p + i  → element i  (address advances by i * sizeof(T))</div>
+  <pre><code>#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+int main(void) {
+    uint32_t values[] = {10, 20, 30, 40};
+    uint32_t *p = values;
+
+    printf("sizeof *p = %zu\n", sizeof *p);
+    printf("p      = %p\n", (void *)p);
+    printf("p + 1  = %p\n", (void *)(p + 1));
+    printf("*(p+2) = %u\n", (unsigned)*(p + 2));
+}</code></pre>
+  <div class="callout warning"><strong>Do not hard-code address differences.</strong> The correct unit is <code>sizeof *p</code>. Also print pointers with <code>%p</code> after conversion to <code>void *</code>.</div>
+
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 1 — Predict the offsets</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>Given <code>double a[5]; double *p = a;</code>, express the byte offset of <code>p + 3</code> from <code>p</code> without assuming a size for <code>double</code>.</p><textarea data-note="e1" placeholder="Your answer..."></textarea><details><summary>Reveal solution</summary><div><code>3 * sizeof *p</code> bytes, equivalently <code>3 * sizeof(double)</code> bytes. In C semantics, however, think “three <code>double</code> elements,” not raw byte addition.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 2 — Observe several pointer types</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Write a program containing arrays of <code>char</code>, <code>uint16_t</code>, <code>uint32_t</code>, and <code>double</code>. Print each <code>p</code> and <code>p + 1</code>, then print the difference as an integer using <code>uintptr_t</code>. Compare with <code>sizeof *p</code>.</p><details><summary>Reveal one solution</summary><div class="solution"><pre><code>#include &lt;inttypes.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+
+#define SHOW(a) do { \
+    uintptr_t x = (uintptr_t)&amp;(a)[0]; \
+    uintptr_t y = (uintptr_t)&amp;(a)[1]; \
+    printf("%-8s step=%" PRIuPTR ", sizeof=%zu\n", \
+           #a, y - x, sizeof (a)[0]); \
+} while (0)
+
+int main(void) {
+    char c[2]; uint16_t u16[2]; uint32_t u32[2]; double d[2];
+    SHOW(c); SHOW(u16); SHOW(u32); SHOW(d);
+}</code></pre><p class="small"><code>uintptr_t</code> is optional in C, but is available on common targets. This conversion is for observation, not for doing pointer arithmetic.</p></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I can explain why the pointer type changes the stride.</div>
+</section>
+
+<section id="ch2">
+  <div class="kicker">Chapter 2</div><h2>Arrays, decay, and equivalent expressions</h2>
+  <p>In most expressions, an array expression is converted (“decays”) to a pointer to its first element. This gives the identity:</p>
+  <div class="callout success"><code>&amp;arr[i] == arr + i</code> and <code>arr[i] == *(arr + i)</code>, when <code>i</code> is a valid element index.</div>
+  <p>But an array is not a pointer. <code>sizeof arr</code> is the whole array size in the array’s defining scope; <code>sizeof p</code> is the pointer size. The address-of operator also matters: <code>&amp;arr</code> has type “pointer to the whole array.”</p>
+  <pre><code>int arr[4] = {3, 6, 9, 12};
+int *p = arr;          // &amp;arr[0]
+int (*whole)[4] = &amp;arr;
+
+// p + 1 advances by sizeof(int)
+// whole + 1 advances by sizeof(arr)</code></pre>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 3 — Rewrite without brackets</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>Rewrite each expression without <code>[]</code>: <code>a[3]</code>, <code>&amp;a[5]</code>, <code>p[i] = 7</code>.</p><textarea data-note="e3"></textarea><details><summary>Reveal solution</summary><div><code>*(a + 3)</code>, <code>a + 5</code>, and <code>*(p + i) = 7</code>.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 4 — Array or pointer?</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>Predict the relationship between these sizes inside <code>main</code>: <code>sizeof arr</code>, <code>sizeof p</code>, <code>sizeof *p</code>, and <code>sizeof &amp;arr</code>. Then verify without assuming any particular numeric pointer size.</p><details><summary>Reveal explanation</summary><div><ul><li><code>sizeof arr == element_count * sizeof(int)</code>.</li><li><code>sizeof p</code> is the size of an <code>int *</code>.</li><li><code>sizeof *p == sizeof(int)</code>.</li><li><code>sizeof &amp;arr</code> is the size of a pointer to the array; C does not require all pointer types to have the same representation, even though common systems do.</li></ul></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 5 — Find the hidden decay</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>void print_count(int a[10]) {
+    printf("%zu\n", sizeof a / sizeof a[0]);
+}</code></pre><p>Why does this not reliably print 10? Repair the interface.</p><details><summary>Reveal solution</summary><div><p>In a function parameter, <code>int a[10]</code> is adjusted to <code>int *a</code>. Pass the count explicitly:</p><pre><code>void print_values(const int *a, size_t count) {
+    for (size_t i = 0; i &lt; count; ++i)
+        printf("%d\n", a[i]);
+}</code></pre></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I can distinguish an array object from a pointer variable.</div>
+</section>
+
+<section id="ch3">
+  <div class="kicker">Chapter 3</div><h2>Dereferencing arithmetic expressions</h2>
+  <p>Parentheses decide whether you move the pointer, change the pointed-to value, or both.</p>
+  <table><thead><tr><th>Expression</th><th>Meaning</th></tr></thead><tbody><tr><td><code>*p++</code></td><td><code>*(p++)</code>: use the current element, then advance the pointer.</td></tr><tr><td><code>(*p)++</code></td><td>Increment the pointed-to value; pointer stays put.</td></tr><tr><td><code>*++p</code></td><td>Advance pointer first, then dereference.</td></tr><tr><td><code>++*p</code></td><td>Increment the pointed-to value first.</td></tr></tbody></table>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 6 — Trace the cursor</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><pre><code>int a[] = {10, 20, 30};
+int *p = a;
+int x = *p++;
+int y = *++p;
+(*p)++;</code></pre><p>Predict <code>x</code>, <code>y</code>, <code>p - a</code>, and every array element.</p><details><summary>Reveal solution</summary><div><code>x == 10</code>; after <code>*p++</code>, <code>p == &amp;a[1]</code>. Then <code>*++p</code> advances to <code>&amp;a[2]</code>, so <code>y == 30</code>. Finally <code>a[2]</code> becomes 31. Thus <code>p - a == 2</code> and the array is <code>{10, 20, 31}</code>.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 7 — Implement sum with a cursor</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Implement <code>long sum(const int *a, size_t n)</code> using a pointer cursor and an end pointer, with no indexing.</p><details><summary>Reveal solution</summary><div><pre><code>long sum(const int *a, size_t n) {
+    long total = 0;
+    const int *end = a + n;
+    while (a != end)
+        total += *a++;
+    return total;
+}</code></pre><p>This assumes <code>a</code> points to the first of at least <code>n</code> elements (or that <code>n == 0</code> under an interface contract that safely handles the provided pointer).</p></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I can read <code>*p++</code> correctly without guessing.</div>
+</section>
+
+<section id="ch4">
+  <div class="kicker">Chapter 4</div><h2>Bounds, one-past, and legal pointer formation</h2>
+  <p>Pointer arithmetic is defined within one array object and at most one position past it. A non-array object behaves like an array of length one for this rule.</p>
+  <div class="diagram">int a[4];
+
+a + 0   legal, dereferenceable
+a + 1   legal, dereferenceable
+a + 2   legal, dereferenceable
+a + 3   legal, dereferenceable
+a + 4   legal to form/compare/subtract; NOT dereferenceable
+a + 5   undefined behavior to form via pointer arithmetic</div>
+  <div class="callout danger"><strong>One-past is a sentinel, not an element.</strong> You may compare it or subtract it from another pointer into the same array. You may not read or write through it.</div>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 8 — Classify the operations</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>For <code>int a[4]; int *end = a + 4;</code>, classify: <code>end == &amp;a[4]</code>, <code>end - a</code>, <code>*end</code>, <code>end + 1</code>, and <code>end - 1</code>.</p><details><summary>Reveal solution</summary><div><ul><li><code>end == &amp;a[4]</code>: defined; <code>&amp;a[4]</code> forms the one-past pointer without dereferencing.</li><li><code>end - a</code>: defined, result 4.</li><li><code>*end</code>: undefined behavior.</li><li><code>end + 1</code>: undefined behavior.</li><li><code>end - 1</code>: defined and points at <code>a[3]</code>.</li></ul></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 9 — Repair an off-by-one loop</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>for (int *p = a; p &lt;= a + count; ++p)
+    printf("%d\n", *p);</code></pre><p>Repair it and state the precondition.</p><details><summary>Reveal solution</summary><div><pre><code>for (int *p = a; p != a + count; ++p)
+    printf("%d\n", *p);</code></pre><p>Precondition: <code>a</code> designates an array containing at least <code>count</code> <code>int</code> elements; <code>a + count</code> must be within or one-past that array.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 10 — Empty ranges</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Test your sum function with <code>n == 0</code>. Explain why a half-open range <code>[begin, end)</code> naturally represents an empty range when <code>begin == end</code>.</p><textarea data-note="e10"></textarea><details><summary>Reveal explanation</summary><div>The loop condition fails immediately, so no dereference occurs. Half-open ranges make the count equal to <code>end - begin</code> and avoid needing a special “last element” pointer.</div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I know the difference between forming and dereferencing a one-past pointer.</div>
+</section>
+
+<section id="ch5">
+  <div class="kicker">Chapter 5</div><h2>Pointer subtraction and comparison</h2>
+  <p>Subtracting two pointers into the same array yields an element count of type <code>ptrdiff_t</code>, declared in <code>&lt;stddef.h&gt;</code>. The result is not a byte count unless the pointers are character pointers.</p>
+  <pre><code>#include &lt;stddef.h&gt;
+#include &lt;stdio.h&gt;
+
+int a[10];
+int *first = &amp;a[2];
+int *last  = &amp;a[8];
+ptrdiff_t distance = last - first;  // 6 elements
+printf("%td\n", distance);</code></pre>
+  <p>Equality comparison is widely useful. Ordering comparisons such as <code>&lt;</code> are defined for positions in the same array (with the specified one-past rules); do not use them to order unrelated allocations.</p>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 11 — Elements versus bytes</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>For <code>uint32_t a[10]</code>, what are <code>&amp;a[7] - &amp;a[2]</code> and <code>(unsigned char *)&amp;a[7] - (unsigned char *)&amp;a[2]</code>?</p><details><summary>Reveal solution</summary><div>The first is 5 elements. The second is <code>5 * sizeof(uint32_t)</code> bytes because character-pointer arithmetic has a stride of one byte.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 12 — Write index_of</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Implement <code>ptrdiff_t index_of(const int *base, const int *found)</code>. State the required contract.</p><details><summary>Reveal solution</summary><div><pre><code>ptrdiff_t index_of(const int *base, const int *found) {
+    return found - base;
+}</code></pre><p>Contract: both pointers must point into the same array object, or one-past it where subtraction is permitted, and the result must be representable as <code>ptrdiff_t</code>. A generic function cannot validate this contract merely by looking at the numeric addresses.</p></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I use <code>ptrdiff_t</code> and interpret subtraction as an element count.</div>
+</section>
+
+<section id="ch6">
+  <div class="kicker">Chapter 6</div><h2>Walking object representation byte by byte</h2>
+  <p>C permits the stored representation of any object to be inspected through a pointer to <code>unsigned char</code> (or another character type). This is the portable foundation for byte inspection.</p>
+  <pre><code>void dump_bytes(const void *object, size_t size) {
+    const unsigned char *bytes = object;
+    for (size_t i = 0; i &lt; size; ++i)
+        printf("%02X%s", (unsigned)bytes[i],
+               i + 1 == size ? "\n" : " ");
+}</code></pre>
+  <div class="callout note"><strong>Byte does not universally mean 8 bits in the C abstract machine.</strong> <code>sizeof</code> counts C bytes, and <code>CHAR_BIT</code> from <code>&lt;limits.h&gt;</code> gives the bits per byte. If <code>uint8_t</code> exists, it is exactly 8 bits and has <code>sizeof(uint8_t) == 1</code>. For object representation access, <code>unsigned char *</code> is the clearest standard choice.</div>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 13 — Build a reusable byte dumper</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Add offsets and groups of eight bytes to <code>dump_bytes</code>. Test it on <code>uint32_t</code>, <code>double</code>, and a struct. Do not predict exact floating-point bytes unless your target representation is part of the exercise.</p><details><summary>Reveal one solution</summary><div><pre><code>void dump_bytes(const void *object, size_t size) {
+    const unsigned char *b = object;
+    for (size_t i = 0; i &lt; size; ++i) {
+        if (i % 8 == 0) printf("%04zu: ", i);
+        printf("%02X ", (unsigned)b[i]);
+        if (i % 8 == 7 || i + 1 == size) putchar('\n');
+    }
+}</code></pre></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 14 — Explain why this cast is better</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>Explain why <code>(const unsigned char *)a + i</code> is preferable to <code>(uint32_t)a + i</code> when reading byte offset <code>i</code>.</p><details><summary>Reveal solution</summary><div><ul><li>The former keeps the value as a pointer and advances in one-byte units.</li><li>The latter converts the pointer to a fixed-width integer that may be unable to represent the address, especially on a 64-bit system.</li><li>Integer arithmetic on a converted address is not C pointer arithmetic and loses the language’s array-bound semantics.</li><li>Converting the resulting integer back to a pointer is implementation-defined and may not recover a valid usable pointer.</li></ul></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 15 — Check <code>CHAR_BIT</code></h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Print <code>CHAR_BIT</code>, <code>sizeof(char)</code>, and—if your implementation provides it—<code>sizeof(uint8_t)</code>. Explain the results.</p><details><summary>Reveal explanation</summary><div><code>sizeof(char)</code> is always 1 by definition. <code>CHAR_BIT</code> is commonly 8 but can differ. <code>uint8_t</code> is optional; if defined, it has exactly 8 value bits, no padding bits, and size 1.</div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I can inspect object representation without integer-address arithmetic.</div>
+</section>
+
+<section id="ch7">
+  <div class="kicker">Chapter 7</div><h2><code>memcpy</code>, byte counts, and byte offsets</h2>
+  <p><code>memcpy(destination, source, n)</code> copies exactly <code>n</code> bytes. It does not know the pointed-to types or element counts.</p>
+  <pre><code>int src[10] = {0};
+int dst[10];
+memcpy(dst, src, sizeof src);       // whole array
+memcpy(&amp;dst[3], &amp;src[3], 2 * sizeof src[0]); // two int elements</code></pre>
+  <p>Your original byte-at-a-time pattern can be written safely as:</p>
+  <pre><code>for (size_t i = 0; i &lt; byte_size; ++i) {
+    unsigned char byte_holder;
+    memcpy(&amp;byte_holder,
+           (const unsigned char *)a + i,
+           1);
+    /* use byte_holder */
+}</code></pre>
+  <div class="callout success">For reading one byte, direct access is also valid: <code>byte_holder = ((const unsigned char *)a)[i];</code>. Use <code>memcpy</code> when it makes the transfer intent clearer or when copying multi-byte representations into a properly typed object.</div>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 16 — Copy a slice</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Copy elements 3 through 6 inclusive from <code>src[10]</code> into <code>dst[4]</code>. Avoid magic byte counts.</p><details><summary>Reveal solution</summary><div><pre><code>int src[10] = {0};
+int dst[4];
+memcpy(dst, src + 3, sizeof dst);</code></pre><p>This works because <code>dst</code> has exactly the desired destination size. An equally explicit count is <code>4 * sizeof src[0]</code>.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 17 — Find two independent bugs</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>uint32_t *a = get_data();
+for (int i = 0; i &lt; byte_size; ++i) {
+    memcpy(&amp;byte_holder, (void *)((uint32_t)a + i), 1);
+}</code></pre><details><summary>Reveal solution</summary><div><p>Bug 1: converting the pointer to <code>uint32_t</code> can truncate it and is not a safe way to calculate an address. Bug 2: a signed <code>int</code> may be the wrong type for a byte count represented by <code>size_t</code>. Prefer:</p><pre><code>const unsigned char *bytes = (const unsigned char *)a;
+for (size_t i = 0; i &lt; byte_size; ++i)
+    memcpy(&amp;byte_holder, bytes + i, 1);</code></pre><p>The caller must also guarantee that at least <code>byte_size</code> bytes are readable from <code>a</code>.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 18 — Overlap</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>int a[] = {1,2,3,4,5};
+memcpy(a + 1, a, 4 * sizeof a[0]);</code></pre><p>Why is this invalid, and what should replace it?</p><details><summary>Reveal solution</summary><div>The source and destination ranges overlap, which violates <code>memcpy</code>’s contract and causes undefined behavior. Use <code>memmove(a + 1, a, 4 * sizeof a[0]);</code>.</div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I distinguish element counts from <code>memcpy</code> byte counts.</div>
+</section>
+
+<section id="ch8">
+  <div class="kicker">Chapter 8</div><h2><code>void *</code>, casts, and portability</h2>
+  <p>Standard C permits converting object pointers to and from <code>void *</code>. But <code>void</code> has no size, so arithmetic on <code>void *</code> is not defined by ISO C. Some compilers accept it as an extension with a one-byte stride.</p>
+  <pre><code>void *raw = buffer;
+// raw + 1;                       // non-standard extension
+unsigned char *bytes = raw;
+unsigned char second = bytes[1]; // standard C</code></pre>
+  <p>In C, conversion between <code>void *</code> and object-pointer types is implicit. In C++, the rules differ, so do not mechanically transfer C casting habits to C++.</p>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 19 — Make it pedantic-clean</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>void zero_at(void *base, size_t offset) {
+    *(base + offset) = 0;
+}</code></pre><details><summary>Reveal solution</summary><div><pre><code>void zero_at(void *base, size_t offset) {
+    unsigned char *bytes = base;
+    bytes[offset] = 0;
+}</code></pre><p>This only establishes syntax and standard pointer arithmetic. The caller must guarantee the byte is writable and belongs to the relevant object/array storage.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 20 — Cast before or after?</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>Compare <code>(unsigned char *)(p + 1)</code> with <code>(unsigned char *)p + 1</code> for <code>uint32_t *p</code>.</p><details><summary>Reveal solution</summary><div>The first advances by one <code>uint32_t</code> and then converts the resulting address to a byte pointer. The second converts first and advances by one byte. They generally point to different byte positions.</div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I cast to the intended pointer type before arithmetic.</div>
+</section>
+
+<section id="ch9">
+  <div class="kicker">Chapter 9</div><h2>Struct layout, padding, and member offsets</h2>
+  <p>Struct members appear in declaration order, but padding may be inserted between members and at the end. Use <code>offsetof</code> rather than guessing.</p>
+  <pre><code>#include &lt;stddef.h&gt;
+#include &lt;stdio.h&gt;
+
+struct Record {
+    char tag;
+    uint32_t value;
+    uint16_t flags;
+};
+
+printf("tag   %zu\n", offsetof(struct Record, tag));
+printf("value %zu\n", offsetof(struct Record, value));
+printf("flags %zu\n", offsetof(struct Record, flags));
+printf("size  %zu\n", sizeof(struct Record));</code></pre>
+  <div class="callout warning"><strong>Padding bytes may hold unspecified values.</strong> Do not compare structs with <code>memcmp</code> as a general replacement for member-by-member comparison, and do not serialize a struct by dumping its raw bytes unless the format is explicitly implementation-specific.</div>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 21 — Map your implementation</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Print every member offset, the struct size, and its alignment using <code>_Alignof</code> (C17) or <code>alignof</code> with <code>&lt;stdalign.h&gt;</code>. Draw the byte map you observe.</p><textarea data-note="e21" placeholder="Your observed layout..."></textarea><details><summary>Reveal guidance</summary><div>There is no single portable numeric layout to reveal. Verify on your target. Expect member order to be preserved and offsets to be nondecreasing; padding may occur before members and after the final member.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 22 — Read a member using a byte offset</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Use <code>offsetof</code> and <code>memcpy</code> to copy <code>value</code> from a <code>struct Record</code> into a local <code>uint32_t</code>. Do not dereference a casted possibly misaligned pointer.</p><details><summary>Reveal solution</summary><div><pre><code>uint32_t local;
+const unsigned char *base = (const unsigned char *)&amp;record;
+memcpy(&amp;local, base + offsetof(struct Record, value), sizeof local);</code></pre></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 23 — Explain the serialization trap</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>List at least four reasons why writing <code>sizeof(struct Record)</code> raw bytes to a file is not a portable wire format.</p><details><summary>Reveal solution</summary><div>Possible reasons: padding placement, padding values, integer sizes, endianness, alignment-driven layout, representation of non-integer types, compiler/ABI differences, and future changes to the struct. A defined format should encode each field with specified widths and byte order.</div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I use <code>offsetof</code> and do not assume a struct is tightly packed.</div>
+</section>
+
+<section id="ch10">
+  <div class="kicker">Chapter 10</div><h2>Endianness through byte inspection</h2>
+  <p>Endianness describes how the bytes of a multi-byte value are ordered in memory. Inspecting with <code>unsigned char *</code> is valid, but the observed order is implementation-specific.</p>
+  <pre><code>uint32_t x = UINT32_C(0x01020304);
+const unsigned char *b = (const unsigned char *)&amp;x;
+for (size_t i = 0; i &lt; sizeof x; ++i)
+    printf("%02X ", (unsigned)b[i]);
+putchar('\n');</code></pre>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 24 — Detect observed byte order</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Run the sample. Record the sequence. Explain what little-endian and big-endian targets would commonly print when <code>CHAR_BIT == 8</code> and <code>uint32_t</code> exists.</p><details><summary>Reveal solution</summary><div>A typical little-endian target prints <code>04 03 02 01</code>; a typical big-endian target prints <code>01 02 03 04</code>. The program should observe rather than assume.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 25 — Decode explicitly</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Implement a function that decodes four 8-bit bytes in big-endian order into a <code>uint32_t</code>, independent of host endianness.</p><details><summary>Reveal solution</summary><div><pre><code>uint32_t read_be32(const unsigned char b[4]) {
+    return ((uint32_t)b[0] &lt;&lt; 24) |
+           ((uint32_t)b[1] &lt;&lt; 16) |
+           ((uint32_t)b[2] &lt;&lt;  8) |
+           ((uint32_t)b[3]);
+}</code></pre><p>This exercise assumes an 8-bit-byte environment suitable for a four-octet protocol; <code>uint8_t</code> can make that contract explicit when available.</p></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I distinguish host representation from a defined external byte order.</div>
+</section>
+
+<section id="ch11">
+  <div class="kicker">Chapter 11</div><h2>Dynamic allocation and pointer ranges</h2>
+  <p><code>malloc</code> returns suitably aligned storage for supported object types. Allocate by multiplying the element count by the size of the pointed-to type, while checking for overflow when counts are untrusted.</p>
+  <pre><code>int *a = malloc(count * sizeof *a);
+if (a == NULL &amp;&amp; count != 0) {
+    /* handle allocation failure */
+}
+/* use a[0] ... a[count-1] */
+free(a);</code></pre>
+  <div class="callout warning"><strong>Overflow check:</strong> before <code>count * sizeof *a</code>, ensure <code>count &lt;= SIZE_MAX / sizeof *a</code>. Also remember that <code>malloc(0)</code> may return either null or a unique pointer that must not be dereferenced.</div>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 26 — Safe array allocator</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Implement <code>int *make_ints(size_t count)</code> with an overflow check.</p><details><summary>Reveal solution</summary><div><pre><code>#include &lt;stdint.h&gt;
+#include &lt;stdlib.h&gt;
+
+int *make_ints(size_t count) {
+    if (count &gt; SIZE_MAX / sizeof(int))
+        return NULL;
+    return malloc(count * sizeof(int));
+}</code></pre><p>The caller still needs a convention that distinguishes allocation failure from a permitted zero-count result.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 27 — Use-after-free</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>int *p = malloc(4 * sizeof *p);
+int *q = p + 2;
+free(p);
+printf("%d\n", *q);</code></pre><p>Explain why keeping an interior pointer does not extend the allocation lifetime.</p><details><summary>Reveal solution</summary><div><code>q</code> points into the same allocated object. Once <code>free(p)</code> ends that object’s lifetime, all pointers into it become invalid for access. Dereferencing <code>q</code> is use-after-free.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 28 — Reallocation trap</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>int *middle = a + 5;
+a = realloc(a, new_count * sizeof *a);
+printf("%d\n", *middle);</code></pre><details><summary>Reveal solution</summary><div><p>If <code>realloc</code> succeeds, it may move the allocation, invalidating <code>middle</code> and the old <code>a</code>. If it fails, assigning directly to <code>a</code> also loses the original allocation. Preserve an index and use a temporary:</p><pre><code>size_t middle_index = 5;
+int *tmp = realloc(a, new_count * sizeof *a);
+if (tmp != NULL) {
+    a = tmp;
+    int *middle = a + middle_index;
+    /* use middle only if middle_index &lt; new_count */
+}</code></pre></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I can keep pointer ranges valid across allocation lifetimes.</div>
+</section>
+
+<section id="ch12">
+  <div class="kicker">Chapter 12</div><h2>Multidimensional arrays and row strides</h2>
+  <p>For <code>int matrix[ROWS][COLS]</code>, the expression <code>matrix</code> decays to a pointer to its first row—not to <code>int *</code>. Its type is <code>int (*)[COLS]</code>, so <code>matrix + 1</code> advances by one entire row.</p>
+  <pre><code>int m[3][4] = {0};
+int (*row)[4] = m;
+
+row + 1;        // next row
+*(row + 1);     // row 1; usually decays to &amp;m[1][0]
+*(*(row+1)+2);  // m[1][2]</code></pre>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 29 — Expand the indexing</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><p>Rewrite <code>m[r][c]</code> using only pointer arithmetic and dereference operators.</p><details><summary>Reveal solution</summary><div><code>*(*(m + r) + c)</code>. First move by rows, dereference to select a row, let that row expression decay to a pointer to its first element, then move by columns.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 30 — Correct function parameter</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Write a function that prints a matrix with runtime row count and compile-time column count 4.</p><details><summary>Reveal solution</summary><div><pre><code>void print_matrix(size_t rows, const int m[][4]) {
+    for (size_t r = 0; r &lt; rows; ++r) {
+        for (size_t c = 0; c &lt; 4; ++c)
+            printf("%d%c", m[r][c], c == 3 ? '\n' : ' ');
+    }
+}</code></pre><p>Equivalent parameter spelling: <code>const int (*m)[4]</code>.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 31 — Flat allocation for a matrix</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Allocate <code>rows * cols</code> integers in one block and access element <code>(r,c)</code>. Include overflow checks for both multiplication stages.</p><details><summary>Reveal solution</summary><div><pre><code>if (cols != 0 &amp;&amp; rows &gt; SIZE_MAX / cols) fail();
+size_t elements = rows * cols;
+if (elements &gt; SIZE_MAX / sizeof(int)) fail();
+int *m = malloc(elements * sizeof *m);
+if (m == NULL &amp;&amp; elements != 0) fail();
+
+m[r * cols + c] = 42;  // require r &lt; rows and c &lt; cols
+</code></pre></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I understand why a pointer-to-row carries the column stride.</div>
+</section>
+
+<section id="ch13">
+  <div class="kicker">Chapter 13</div><h2>Pointer-to-pointer is not a 2D array</h2>
+  <p><code>int **</code> usually points to an <code>int *</code> element, such as the first entry in an array of row pointers. It is not compatible with a contiguous <code>int[R][C]</code>, whose decayed type is pointer-to-row.</p>
+  <div class="two-col"><div class="callout note"><strong>Contiguous matrix</strong><br><code>int m[R][C]</code><br>One block; row stride encoded in pointer type.</div><div class="callout note"><strong>Array of row pointers</strong><br><code>int *rows[R]</code><br>Rows may be separate, different lengths, or differently located.</div></div>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 32 — Trace an array of pointers</h3><span class="tag predict">Predict</span></div><div class="exercise-body"><pre><code>int a[] = {1,2};
+int b[] = {7,8,9};
+int *rows[] = {a, b};
+int **pp = rows;</code></pre><p>Explain <code>pp + 1</code>, <code>*(pp + 1)</code>, and <code>*(*(pp + 1) + 2)</code>.</p><details><summary>Reveal solution</summary><div><code>pp + 1</code> points to <code>rows[1]</code>; <code>*(pp + 1)</code> is the pointer <code>b</code>; and <code>*(*(pp + 1) + 2)</code> is <code>b[2]</code>, which equals 9.</div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 33 — Diagnose incompatible types</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>void f(int **p);
+int m[3][4];
+f(m);</code></pre><p>Explain why a cast does not repair the layout mismatch. Give an appropriate declaration for <code>f</code>.</p><details><summary>Reveal solution</summary><div><p><code>f</code> expects to load an <code>int *</code> from the first pointed-to object. But <code>m</code> contains integers directly, not row-pointer objects. A cast changes the compiler’s view, not the memory layout. Use:</p><pre><code>void f(int p[][4]);
+// or
+void f(int (*p)[4]);</code></pre></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I never treat <code>T **</code> as a generic spelling for a 2D array.</div>
+</section>
+
+<section id="ch14">
+  <div class="kicker">Chapter 14</div><h2>Debugging undefined behavior</h2>
+  <p>Undefined behavior (UB) means the C standard imposes no requirements on the program’s behavior. A program can appear to work, fail only under optimization, corrupt unrelated data, or be removed/rearranged by the compiler.</p>
+  <table><thead><tr><th>Bug</th><th>Typical prevention</th></tr></thead><tbody><tr><td>Out-of-bounds pointer/dereference</td><td>Use half-open ranges and explicit counts.</td></tr><tr><td>Use-after-free</td><td>Track ownership and lifetime; invalidate dependent pointers.</td></tr><tr><td>Wrong alignment</td><td>Use correctly typed storage or <code>memcpy</code>.</td></tr><tr><td>Strict-aliasing/type access violation</td><td>Access through the effective type or character type; use <code>memcpy</code> for representation transfer.</td></tr><tr><td>Overlapping <code>memcpy</code></td><td>Use <code>memmove</code>.</td></tr><tr><td>Integer overflow in allocation size</td><td>Check before multiplication.</td></tr></tbody></table>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 34 — Find every defect</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>void process(int *a, int count) {
+    int *end = a + count;
+    while (a &lt;= end) {
+        printf("%d\n", *a);
+        a += sizeof(int);
+    }
+}</code></pre><details><summary>Reveal solution</summary><div><ul><li><code>count</code> should normally be <code>size_t</code> for an element count.</li><li>The condition must exclude the one-past pointer: <code>a != end</code>.</li><li><code>a += sizeof(int)</code> advances by that many <em>int elements</em>, not bytes; use <code>++a</code>.</li><li>The function contract must guarantee an array of at least <code>count</code> elements.</li><li>For read-only processing, use <code>const int *</code>.</li></ul><pre><code>void process(const int *a, size_t count) {
+    const int *end = a + count;
+    while (a != end)
+        printf("%d\n", *a++);
+}</code></pre></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 35 — Misalignment</h3><span class="tag debug">Debug</span></div><div class="exercise-body"><pre><code>unsigned char data[8] = {0};
+uint32_t x = *(uint32_t *)(data + 1);</code></pre><p>Identify the risks and show a safe representation copy.</p><details><summary>Reveal solution</summary><div><p><code>data + 1</code> may not satisfy <code>uint32_t</code> alignment, and accessing the character array through <code>uint32_t *</code> can violate object/effective-type rules. Also, interpreting bytes as a host integer creates endian dependence. For a host-representation copy:</p><pre><code>uint32_t x;
+memcpy(&amp;x, data + 1, sizeof x);</code></pre><p>If the bytes are an external protocol, decode the specified byte order explicitly instead.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 36 — Sanitizer lab</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Create three tiny programs: one out-of-bounds read, one use-after-free, and one misaligned typed access. Compile with AddressSanitizer and UndefinedBehaviorSanitizer. Record which issue each tool reports on your platform.</p><textarea data-note="e36" placeholder="Compiler, platform, and observations..."></textarea><details><summary>Reveal guidance</summary><div>Reports vary by compiler and target. AddressSanitizer commonly catches spatial memory errors and use-after-free; UndefinedBehaviorSanitizer commonly catches misaligned access. Sanitizers improve testing but do not prove a program has no UB.</div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I use warnings and sanitizers, but still reason from the C rules.</div>
+</section>
+
+<section id="ch15">
+  <div class="kicker">Chapter 15</div><h2>Capstone labs</h2>
+  <p class="lead">These labs combine pointer arithmetic, bounds, byte access, and interface design. Write tests before revealing the reference approach.</p>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 37 — Generic byte search</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Implement <code>const unsigned char *find_byte(const void *data, size_t size, unsigned char target)</code>. Return a pointer to the first matching byte or <code>NULL</code>.</p><details><summary>Reveal solution</summary><div><pre><code>const unsigned char *find_byte(const void *data, size_t size,
+                               unsigned char target) {
+    const unsigned char *p = data;
+    const unsigned char *end = p + size;
+    while (p != end) {
+        if (*p == target) return p;
+        ++p;
+    }
+    return NULL;
+}</code></pre><p>Document what pointer values are accepted when <code>size == 0</code>; robust APIs often require a valid pointer to an object/range even for arithmetic, or handle zero before forming derived pointers.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 38 — Reverse an array</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Reverse an <code>int</code> array in place using pointers. Make the zero-length case safe; avoid forming <code>a - 1</code>.</p><details><summary>Reveal solution</summary><div><pre><code>void reverse(int *a, size_t n) {
+    if (n &lt; 2) return;
+    int *left = a;
+    int *right = a + n;  // one-past
+    while (left != --right) {
+        int tmp = *left;
+        *left++ = *right;
+        *right = tmp;
+        if (left == right) break;
+    }
+}</code></pre><p>A simple index implementation is often easier to audit. If you use this pointer version, test lengths 0, 1, 2, 3, and 4 carefully.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 39 — Hex dump utility</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Write a hex dump that prints: byte offset, 16 hex bytes, and printable ASCII (use <code>isprint</code> safely by converting each byte to <code>unsigned char</code>). Test partial final lines.</p><details><summary>Reveal reference approach</summary><div><pre><code>void hex_dump(const void *data, size_t n) {
+    const unsigned char *b = data;
+    for (size_t row = 0; row &lt; n; row += 16) {
+        printf("%08zx  ", row);
+        for (size_t j = 0; j &lt; 16; ++j) {
+            if (row + j &lt; n) printf("%02x ", b[row + j]);
+            else             printf("   ");
+            if (j == 7) putchar(' ');
+        }
+        printf(" |");
+        for (size_t j = 0; j &lt; 16 &amp;&amp; row + j &lt; n; ++j) {
+            unsigned char c = b[row + j];
+            putchar(isprint(c) ? (char)c : '.');
+        }
+        puts("|");
+    }
+}</code></pre><p>Add <code>#include &lt;ctype.h&gt;</code>. The <code>ctype</code> functions require either <code>EOF</code> or a value representable as <code>unsigned char</code>.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 40 — Packet decoder</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Decode a buffer containing: 1-byte version, 1-byte flags, 2-byte big-endian payload length, then the payload. Validate every bound before access and return an error if the advertised length exceeds the available data.</p><details><summary>Reveal reference approach</summary><div><pre><code>struct packet_view {
+    unsigned char version;
+    unsigned char flags;
+    uint16_t payload_len;
+    const unsigned char *payload;
+};
+
+int parse_packet(const void *data, size_t size, struct packet_view *out) {
+    const unsigned char *b = data;
+    if (size &lt; 4 || out == NULL) return 0;
+
+    size_t len = ((size_t)b[2] &lt;&lt; 8) | b[3];
+    if (len &gt; size - 4) return 0;  // subtraction avoids 4+len overflow
+    if (len &gt; UINT16_MAX) return 0;
+
+    out-&gt;version = b[0];
+    out-&gt;flags = b[1];
+    out-&gt;payload_len = (uint16_t)len;
+    out-&gt;payload = b + 4;
+    return 1;
+}</code></pre><p>This targets a platform where the protocol octet maps to an 8-bit <code>unsigned char</code>; use <code>CHAR_BIT == 8</code> as an explicit build/runtime contract if needed.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 41 — Generic swap</h3><span class="tag code">Code</span></div><div class="exercise-body"><p>Implement <code>swap_bytes(void *a, void *b, size_t size)</code> using byte pointers. State how overlap affects your contract.</p><details><summary>Reveal solution</summary><div><pre><code>void swap_bytes(void *a, void *b, size_t size) {
+    unsigned char *x = a;
+    unsigned char *y = b;
+    for (size_t i = 0; i &lt; size; ++i) {
+        unsigned char tmp = x[i];
+        x[i] = y[i];
+        y[i] = tmp;
+    }
+}</code></pre><p>This simple algorithm is intended for equal-sized, writable, non-overlapping object ranges. Partial overlap can produce surprising transformations; forbid it in the function contract or design a different algorithm using temporary storage with carefully defined semantics.</p></div></details></div></article>
+  <article class="exercise"><div class="exercise-head"><input class="done" type="checkbox"><h3>Exercise 42 — Final review: audit a memory API</h3><span class="tag predict">Review</span></div><div class="exercise-body"><p>For any function accepting a pointer and count, write an audit checklist covering: units, nullability, bounds, lifetime, mutability, alignment, overlap, integer overflow, output ownership, and error reporting.</p><textarea data-note="e42" placeholder="Write your API audit checklist..."></textarea><details><summary>Reveal model checklist</summary><div><ol><li>Is the count in bytes or elements, and is its type <code>size_t</code>?</li><li>What pointer values are permitted when count is zero?</li><li>Who guarantees the range contains at least the stated count?</li><li>Does the object remain alive for the full operation and any returned view?</li><li>Is the input read-only (<code>const</code>) or writable?</li><li>Does the operation require a particular alignment or effective type?</li><li>May source and destination overlap?</li><li>Can any size/offset calculation overflow before allocation or bounds checking?</li><li>If an interior pointer is returned, who owns the underlying object?</li><li>How are failure, not-found, and empty results distinguished?</li></ol></div></details></div></article>
+  <div class="chapter-check"><input type="checkbox" class="done"> I completed the capstone labs and can justify every pointer operation.</div>
+</section>
+
+<section id="reference">
+  <div class="kicker">Quick reference</div><h2>Pointer arithmetic rules at a glance</h2>
+  <table><thead><tr><th>Operation</th><th>Result / rule</th></tr></thead><tbody>
+  <tr><td><code>p + n</code></td><td>Moves by <code>n</code> elements of <code>*p</code>; result must stay within the same array or one-past.</td></tr>
+  <tr><td><code>p - n</code></td><td>Moves backward by elements, within the same permitted range.</td></tr>
+  <tr><td><code>q - p</code></td><td>Element distance as <code>ptrdiff_t</code>; pointers must relate to the same array.</td></tr>
+  <tr><td><code>*(p + i)</code></td><td>Equivalent to <code>p[i]</code> when the element exists and is accessible.</td></tr>
+  <tr><td><code>(unsigned char *)p + i</code></td><td>Advances by <code>i</code> C bytes through object representation, within bounds.</td></tr>
+  <tr><td><code>memcpy(d,s,n)</code></td><td>Copies <code>n</code> bytes; ranges must not overlap and must be valid.</td></tr>
+  <tr><td><code>memmove(d,s,n)</code></td><td>Copies <code>n</code> bytes and supports overlap.</td></tr>
+  <tr><td><code>a + count</code></td><td>One-past pointer: valid sentinel, invalid to dereference.</td></tr>
+  </tbody></table>
+  <h3>Preferred patterns</h3>
+  <pre><code>// Number of elements in a local array (not a pointer)
+#define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
+
+// Copy an entire same-sized destination object/array
+memcpy(&amp;destination, &amp;source, sizeof destination);
+
+// Iterate a typed half-open range
+for (const T *p = begin; p != end; ++p) {
+    use(*p);
+}
+
+// Iterate object representation
+const unsigned char *bytes = (const unsigned char *)&amp;object;
+for (size_t i = 0; i &lt; sizeof object; ++i) {
+    use(bytes[i]);
+}</code></pre>
+  <h3>Red-flag patterns</h3>
+  <ul><li>Pointer → <code>uint32_t</code> → arithmetic → pointer.</li><li>Arithmetic on <code>void *</code> in code intended to be ISO C.</li><li><code>&lt;= end</code> while dereferencing a half-open range.</li><li><code>p += sizeof *p</code> when the intent is the next element.</li><li>Subtracting or ordering pointers from unrelated objects.</li><li>Dereferencing a one-past pointer.</li><li>Casting a byte address to a wider type without proving alignment and access legality.</li><li>Using <code>memcpy</code> for overlapping ranges.</li><li>Using raw struct bytes as a portable file/network format.</li><li>Keeping interior pointers across <code>free</code> or successful <code>realloc</code>.</li></ul>
+  <div class="callout success"><strong>Core mental model:</strong> Pointer arithmetic is array-element arithmetic constrained by object boundaries. Convert to a character pointer when the task is explicitly about bytes, and keep byte counts, element counts, lifetimes, and bounds visible in the interface.</div>
+</section>
+</main>
+</div>
+<footer>C Pointer Arithmetic Interactive Workbook · Progress and notes are saved locally in this browser.</footer>
+<script>
+(() => {
+  const checks = [...document.querySelectorAll('.done')];
+  const key = 'ptrWorkbookChecksV1';
+  const noteKey = 'ptrWorkbookNotesV1';
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  checks.forEach((c,i) => { c.checked = !!saved[i]; c.addEventListener('change', save); });
+  function save(){
+    localStorage.setItem(key, JSON.stringify(checks.map(c=>c.checked)));
+    update();
+  }
+  function update(){
+    const exerciseChecks = [...document.querySelectorAll('.exercise .done')];
+    const done = exerciseChecks.filter(c=>c.checked).length;
+    document.getElementById('progressFill').style.width = `${100*done/exerciseChecks.length}%`;
+    document.getElementById('progressText').textContent = `${done} of ${exerciseChecks.length} exercises complete`;
+  }
+  const notes = JSON.parse(localStorage.getItem(noteKey) || '{}');
+  document.querySelectorAll('textarea[data-note]').forEach(t => {
+    t.value = notes[t.dataset.note] || '';
+    t.addEventListener('input', () => {
+      notes[t.dataset.note] = t.value;
+      localStorage.setItem(noteKey, JSON.stringify(notes));
+    });
+  });
+  document.querySelectorAll('pre').forEach(pre => {
+    const b = document.createElement('button'); b.className='copy'; b.textContent='Copy';
+    b.addEventListener('click', async () => {
+      const code = pre.querySelector('code');
+      await navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+      b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',1000);
+    }); pre.appendChild(b);
+  });
+  document.getElementById('resetProgress').addEventListener('click', () => {
+    if (confirm('Clear all saved checkmarks and notes for this workbook?')) {
+      localStorage.removeItem(key); localStorage.removeItem(noteKey);
+      checks.forEach(c=>c.checked=false); document.querySelectorAll('textarea').forEach(t=>t.value=''); update();
+    }
+  });
+  update();
+})();
+</script>
+</body>
+</html>

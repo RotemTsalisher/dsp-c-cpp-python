@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <stddef.h>
+#include <string.h>
 
 #define MODE_DEBUG
 
@@ -34,6 +35,19 @@ struct AfeGainConfig {
     float pre_gain_db, post_gain_db;
 };
 
+enum DspState {
+    DSP_STATE_INIT,
+    DSP_STATE_RUNNING,
+    DSP_STATE_PAUSED,
+    DSP_STATE_ERROR
+};
+
+union FloatPacket {
+    float value;
+    uint8_t raw_bytes[4];
+    uint32_t raw_bits;
+};
+
 #ifdef MODE_DEBUG
 struct UnoptimizedBufferMeta {
     uint8_t valid;
@@ -61,6 +75,8 @@ typedef struct AudioFrameHeader       audio_frame_header_t;
 typedef struct UnoptimizedBufferMeta  unoptimized_buffer_meta_t;
 typedef struct OptimizedBufferMeta    optimized_buffer_meta_t;
 typedef struct AfeGainConfig          afe_gain_config_t;
+typedef enum   DspState               dsp_state_t;
+typedef union  FloatPacket            float_packet_t;
 
 float normalize_sample_16_bit(int16_t raw_adc);
 void fir_init(const float* const coeffs, uint32_t num_taps, fir_filter_t* fir_filter);
@@ -70,6 +86,16 @@ void update_afe_gains(afe_gain_config_t *cfg, float delta_db);
 void inspect_process_memory_layout(void);
 void deinterleave_pcm(const float* src, float* left_ch, float* right_ch, uint32_t num_frames);
 uint32_t format_dsp_telemetry(char *dest_buf, uint32_t buf_capacity, uint32_t sample_rate, float snr_db);
+const char* get_dsp_state_name(dsp_state_t state);
+void print_float_packet(float_packet_t* float_packet);
+float* create_delay_line(uint32_t length_samples);
+void destroy_delay_line(float** delay_line_ptr);
+
+uint32_t swap_endian32(uint32_t val);
+uint8_t is_system_little_endian(void);
+
+float** allocate_track_matrix(uint32_t num_tracks, uint32_t num_samples);
+void mem_swap(void* a, void* b, size_t byte_size);
 
 #ifdef MODE_DEBUG
 void print_fir_taps(fir_filter_t* fir_filter);

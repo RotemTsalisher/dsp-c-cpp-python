@@ -3,6 +3,7 @@
 
 /* Macro Functions (UnExposed) */
 #define TWO_TO_THE_POWER(p)     (0x01 << (p))
+#define BYTES_TO_BITS(bytes)    ((bytes) * 8)
 #define ADC_NORMALIZE(p)        TWO_TO_THE_POWER((p) - 1)
 #define SCALE_AFE_VALUE(channel_ptr, gain_factor, clip_limits) \
     do { \
@@ -84,6 +85,100 @@ uint32_t format_dsp_telemetry(char *dest_buf, uint32_t buf_capacity, uint32_t sa
         return buf_capacity - 1;
     };
     return written;
+};
+
+const char* get_dsp_state_name(dsp_state_t state) {
+    switch(state) {
+        case DSP_STATE_INIT:
+            return "Dsp State Init\n";
+        case DSP_STATE_RUNNING:
+            return "Dsp State Running\n";
+        case DSP_STATE_PAUSED:
+            return "Dsp State Paused\n";
+        case DSP_STATE_ERROR:
+            return "Dsp State Error\n";
+        default:
+            break;// corrupt state passed
+    };
+
+    return NULL;
+};
+
+void print_float_packet(float_packet_t* float_packet) {
+    
+    float packet_bits, packet_value, packet_bytes;
+
+    memcpy(&packet_bits, &float_packet->raw_bits, sizeof(packet_bits));
+    memcpy(&packet_value, &float_packet->value, sizeof(packet_value));
+    memcpy(&packet_bytes, &float_packet->raw_bytes, sizeof(packet_bytes));
+
+    printf("packet bits : %5.3f || packet value : %5.3f || packet bytes : %5.3f\n", packet_bits, packet_value, packet_bytes);
+};
+
+float* create_delay_line(uint32_t length_samples) {
+    float *delay_line = (float*)calloc(length_samples, sizeof(float));
+    if(!(delay_line)) return NULL;
+
+    return delay_line;
+};
+
+void destroy_delay_line(float** delay_line_ptr) {
+    if(!(delay_line_ptr) || !(*(delay_line_ptr))) return;
+
+    free(*delay_line_ptr);
+    *(delay_line_ptr) = NULL;
+};
+
+uint8_t is_system_little_endian(void) {
+    
+    uint16_t test_word = 0x0100;
+    uint8_t *byte_ptr = (uint8_t*)&test_word;
+
+    return ((*(byte_ptr)) == 0x00);
+};
+
+uint32_t swap_endian32(uint32_t val) {
+    if(!(is_system_little_endian())) return val;
+
+    uint32_t swapped = 0;
+    swapped |= ((val & 0x000000FFu) << BYTES_TO_BITS(3));
+    swapped |= ((val & 0x0000FF00u) << BYTES_TO_BITS(1));
+    swapped |= ((val & 0x00FF0000u) >> BYTES_TO_BITS(1));
+    swapped |= ((val & 0xFF000000u) >> BYTES_TO_BITS(3));
+
+    return swapped;
+};
+
+float** allocate_track_matrix(uint32_t num_tracks, uint32_t num_samples) {
+
+    if((num_samples == 0) || (num_tracks == 0)) return NULL;
+
+    float** audio_matrix = (float**)malloc(sizeof(float*) * num_tracks);
+    if(!(audio_matrix)) return NULL;
+
+    for(int i = 0; i < num_tracks; ++i) {
+        *(audio_matrix + i) = (float*)malloc(sizeof(float) * num_samples);
+        if(!(*(audio_matrix + i))) {
+            for(int j = 0; j < i; ++j) {
+                free(*(audio_matrix + j));
+            };
+            free(audio_matrix);
+            return NULL;
+        };
+    };
+
+    return audio_matrix;
+};
+
+void mem_swap(void* a, void* b, uint32_t byte_size) {
+    
+    uint8_t byte_holder;
+
+    for(int i = 0; i < byte_size; ++i) {
+        memcpy((void*)&byte_holder, ((uint8_t*)a + i), 1);
+        memcpy(((uint8_t*)a + i), ((uint8_t*)b + i), 1);
+        memcpy(((uint8_t*)b + i), &byte_holder, 1); 
+    };
 }
 
 #ifdef MODE_DEBUG
