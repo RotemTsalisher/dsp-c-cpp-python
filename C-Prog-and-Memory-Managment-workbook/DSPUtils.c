@@ -179,7 +179,53 @@ void mem_swap(void* a, void* b, uint32_t byte_size) {
         memcpy(((uint8_t*)a + i), ((uint8_t*)b + i), 1);
         memcpy(((uint8_t*)b + i), &byte_holder, 1); 
     };
-}
+};
+
+uint8_t ring_buf_push(audio_ring_buf_t* buf, float sample) {
+    
+    if( !(buf) || (buf->capacity == 0) || !(buf->data)) return 1;
+    if(buf->count == buf->capacity) {
+        
+        float *tmp = (float*)realloc(buf->data, 2 * buf->capacity * sizeof(float));
+        if(!(tmp)) return 1;
+        buf->data = tmp;
+        buf->capacity *= 2;
+
+    };
+
+    buf->data[buf->count++] = sample;
+    return 0;
+};
+
+void get_audio_param_data(audio_param_t* audio_param, void* data, uint32_t *length) {
+    
+    if(!(audio_param)) {
+        *length = 0;
+        return;
+    };
+
+    switch(audio_param->param_type) {
+        case PARAM_INT:
+            int* int_data = (int*)data;
+            *int_data = audio_param->int_payload;
+            break;
+        case PARAM_FLOAT:
+            float* float_data = (float*)data;
+            *float_data = audio_param->float_payload;
+            break;
+        case PARAM_VECTOR:
+            if(!(audio_param->vector_data) || (audio_param->vector_length == 0)) {
+                *length = 0;
+                return;
+            }
+            float** vector_data = (float**)data;
+            *vector_data = audio_param->vector_data;
+            *length = audio_param->vector_length;
+            return;
+    };
+
+    *length = 1;
+};
 
 #ifdef MODE_DEBUG
 void print_fir_taps(fir_filter_t* fir_filter) {

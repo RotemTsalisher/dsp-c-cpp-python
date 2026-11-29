@@ -1,0 +1,29 @@
+Exercise 8.1: Multi-track audio buffer matrix allocation
+[PASS] allocates the track pointer array and each track
+[PASS] each track has its own sample buffer
+Written sample values:
+  track 0: 0.5 1.5 2.5 3.5
+  track 1: 10.5 11.5 12.5 13.5
+  track 2: 20.5 21.5 22.5 23.5
+[PASS] samples can be written and read per track
+Freed each track buffer and then the pointer array.
+[PASS] zero tracks are rejected
+[PASS] zero samples are rejected
+Note: a real mid-allocation malloc failure is not forced by this test.
+
+Exercise 8.2: Generic full and partial byte swapping
+Before full swap, A: 10 20 30 40 50 60
+Before full swap, B: A0 B0 C0 D0 E0 F0
+After full swap,  A: A0 B0 C0 D0 E0 F0
+After full swap,  B: 10 20 30 40 50 60
+[PASS] swaps all bytes in both buffers
+Before 3-byte partial swap, A: 10 20 30 40 50 60
+Before 3-byte partial swap, B: A0 B0 C0 D0 E0 F0
+After 3-byte partial swap,  A: A0 B0 C0 40 50 60
+After 3-byte partial swap,  B: 10 20 30 D0 E0 F0
+[PASS] swaps only the first 3 bytes and preserves both suffixes
+[PASS] zero-byte swap leaves both buffers unchanged
+After whole-struct swap: A={frame=200, level=1.5, channel=R}, B={frame=100, level=0.5, channel=L}
+[PASS] swaps a complete struct without depending on its member types
+
+Result: all executed tests passed (0 failed tests)

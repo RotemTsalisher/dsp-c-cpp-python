@@ -13,6 +13,11 @@
 #define BIQUAD_COEFFS           3
 #define BIQUAD_ORDER            (BIQUAD_COEFFS - 1)
 #define AUDIO_HEADER_SIZE       (1 + 8 + 2 + 1 + 4) //in bytes
+
+/* forward declerations */
+typedef enum   ParamType              param_type_t;
+typedef struct AudioParam             audio_param_t;
+/* */
 struct FirFilter {
     const float *coeffs;
     uint32_t num_of_taps;
@@ -48,6 +53,32 @@ union FloatPacket {
     uint32_t raw_bits;
 };
 
+struct AudioRingBuf {
+    float *data;
+    uint32_t capacity;
+    uint32_t count;
+};
+
+
+enum ParamType {
+    PARAM_INT,
+    PARAM_FLOAT,
+    PARAM_VECTOR
+};
+
+struct AudioParam {
+
+    param_type_t param_type;
+    union payload {
+        int int_payload;
+        float float_payload;
+        struct vector_payload {
+            float* vector_data;
+            uint32_t vector_length;
+        };
+    };  
+};
+
 #ifdef MODE_DEBUG
 struct UnoptimizedBufferMeta {
     uint8_t valid;
@@ -67,6 +98,7 @@ struct OptimizedBufferMeta {
     uint8_t valid;
     uint8_t muted;
 };
+
 #endif
 
 typedef struct FirFilter              fir_filter_t;
@@ -77,6 +109,9 @@ typedef struct OptimizedBufferMeta    optimized_buffer_meta_t;
 typedef struct AfeGainConfig          afe_gain_config_t;
 typedef enum   DspState               dsp_state_t;
 typedef union  FloatPacket            float_packet_t;
+typedef struct AudioRingBuf           audio_ring_buf_t;
+typedef enum   ParamType              param_type_t;
+typedef struct AudioParam             audio_param_t;
 
 float normalize_sample_16_bit(int16_t raw_adc);
 void fir_init(const float* const coeffs, uint32_t num_taps, fir_filter_t* fir_filter);
@@ -95,7 +130,10 @@ uint32_t swap_endian32(uint32_t val);
 uint8_t is_system_little_endian(void);
 
 float** allocate_track_matrix(uint32_t num_tracks, uint32_t num_samples);
-void mem_swap(void* a, void* b, size_t byte_size);
+void mem_swap(void* a, void* b, uint32_t byte_size);
+uint8_t ring_buf_push(audio_ring_buf_t* buf, float sample);
+
+void get_audio_param_data(audio_param_t* audio_param, void* data, uint32_t *length);
 
 #ifdef MODE_DEBUG
 void print_fir_taps(fir_filter_t* fir_filter);

@@ -1,0 +1,43 @@
+Exercise 9.1: Dynamic audio buffer expansion
+[PASS] initial buffer allocation succeeds
+[PASS] pushes fit before the initial capacity is full
+Push sample[2] = 3.50: success, capacity=4
+Push sample[3] = -4.75: success, capacity=4
+Push sample[4] = 5.00: success, capacity=8
+Push sample[5] = 6.25: success, capacity=8
+Push sample[6] = 7.50: success, capacity=8
+Push sample[7] = -8.00: success, capacity=8
+Push sample[8] = 9.25: success, capacity=16
+Final buffer: count=9, capacity=16
+  data[0] = 0.00
+  data[1] = -1.25
+  data[2] = 3.50
+  data[3] = -4.75
+  data[4] = 5.00
+  data[5] = 6.25
+  data[6] = 7.50
+  data[7] = -8.00
+  data[8] = 9.25
+[PASS] multiple expansions preserve every sample in order
+[PASS] zero-capacity buffer is rejected
+[PASS] buffer with NULL data is rejected
+[PASS] NULL buffer is rejected
+
+Exercise 9.2: Tagged audio parameter access
+Integer input=0, output=0, length=1
+Integer input=-42, output=-42, length=1
+Integer input=-2147483648, output=-2147483648, length=1
+Integer input=2147483647, output=2147483647, length=1
+[PASS] integer payloads include zero and limits
+Float input=0.00, output=0.00, length=1
+Float input=-1.25, output=-1.25, length=1
+Float input=1000.50, output=1000.50, length=1
+[PASS] float payloads include zero and negatives
+Retrieved vector pointer: 0000002E34BFFD60
+Values read through retrieved pointer (length=4): 0.25 -0.50 0.75 1.00
+[PASS] retrieved vector pointer, length, and contents are correct
+[PASS] NULL vector payload reports zero length
+[PASS] empty vector payload reports zero length
+[PASS] NULL parameter reports zero length
+
+Result: all executed tests passed (0 failed tests)
