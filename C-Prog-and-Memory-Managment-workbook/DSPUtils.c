@@ -12,6 +12,12 @@
     } while(0);
 
 
+/* static vars :*/
+
+static float audio_buffer[1024];
+
+/* */
+
 float normalize_sample_16_bit(int16_t raw_adc) {
 
     float res = (float)raw_adc / ADC_NORMALIZE(16);
@@ -41,6 +47,44 @@ void biquad_reset(biquad_filter_t* biquad) {
         biquad->y_[i] = 0.0f;
     };
 };
+
+void update_afe_gains(afe_gain_config_t *cfg, float delta_db) {
+    if(!(cfg)) return ;
+
+    cfg->pre_gain_db += delta_db;
+    cfg->post_gain_db += delta_db;
+};
+
+void inspect_process_memory_layout(void) {
+    int stack_frame = 42;
+    int *heap_frame = (int*)malloc(sizeof(int));
+
+    printf("stack frame address : 0x%p || heap frame address : 0x%p || static global var address : 0x%x || code : 0x%p\n", (void*)&stack_frame, (void*)heap_frame, (void*)audio_buffer, (void*)inspect_process_memory_layout);
+};
+
+void deinterleave_pcm(const float* src, float* left_ch, float* right_ch, uint32_t num_frames) {
+    
+    if(!(src) || !(left_ch) || !(right_ch)) return;
+
+    for(int i = 0; i < num_frames; ++i) {
+        *(left_ch + i)      = *(src + 2 * i);
+        *(right_ch + i) = *(src + 2 * i + 1); 
+    };
+};
+
+uint32_t format_dsp_telemetry(char *dest_buf, uint32_t buf_capacity, uint32_t sample_rate, float snr_db) {
+
+    if(!(dest_buf) || !(buf_capacity)) return 0;
+
+    int written = snprintf(dest_buf, buf_capacity, "sr = %uHz || snr = %4.2fdB;\n", sample_rate, snr_db);
+
+    if(written < 0) return 0;
+
+    if(written >= buf_capacity) {
+        return buf_capacity - 1;
+    };
+    return written;
+}
 
 #ifdef MODE_DEBUG
 void print_fir_taps(fir_filter_t* fir_filter) {

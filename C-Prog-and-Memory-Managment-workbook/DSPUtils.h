@@ -3,6 +3,8 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <stddef.h>
 
 #define MODE_DEBUG
 
@@ -15,7 +17,7 @@ struct FirFilter {
     uint32_t num_of_taps;
 };
 
-struct BiQuad {
+struct BiQuad {         
     float a_[BIQUAD_COEFFS], b_[BIQUAD_COEFFS];
     float x_[BIQUAD_COEFFS], y_[BIQUAD_COEFFS];
 };
@@ -26,6 +28,10 @@ struct AudioFrameHeader {
     uint16_t sample_rate;
     uint8_t channel_count;
     uint32_t frame_index;
+};
+
+struct AfeGainConfig {
+    float pre_gain_db, post_gain_db;
 };
 
 #ifdef MODE_DEBUG
@@ -54,11 +60,16 @@ typedef struct BiQuad                 biquad_filter_t;
 typedef struct AudioFrameHeader       audio_frame_header_t; 
 typedef struct UnoptimizedBufferMeta  unoptimized_buffer_meta_t;
 typedef struct OptimizedBufferMeta    optimized_buffer_meta_t;
+typedef struct AfeGainConfig          afe_gain_config_t;
 
 float normalize_sample_16_bit(int16_t raw_adc);
 void fir_init(const float* const coeffs, uint32_t num_taps, fir_filter_t* fir_filter);
 void biquad_init(const float* a, const float* b, biquad_filter_t* biquad);
 void biquad_reset(biquad_filter_t* biquad);
+void update_afe_gains(afe_gain_config_t *cfg, float delta_db);
+void inspect_process_memory_layout(void);
+void deinterleave_pcm(const float* src, float* left_ch, float* right_ch, uint32_t num_frames);
+uint32_t format_dsp_telemetry(char *dest_buf, uint32_t buf_capacity, uint32_t sample_rate, float snr_db);
 
 #ifdef MODE_DEBUG
 void print_fir_taps(fir_filter_t* fir_filter);
