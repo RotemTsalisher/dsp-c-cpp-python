@@ -255,7 +255,6 @@ void gc_sweep(gc_object_t** head_ref) {
 
     gc_object_t **tmp = head_ref;
     gc_object_t *free_this = NULL;
-    gc_object_t *next = NULL;
 
     while(*tmp != NULL) {
         if((*tmp)->is_marked == 0) {
@@ -266,6 +265,7 @@ void gc_sweep(gc_object_t** head_ref) {
             free_this = NULL;
         }
         else {
+            (*tmp)->is_marked = 0;
             tmp = &((*tmp)->next);
         }
     };
