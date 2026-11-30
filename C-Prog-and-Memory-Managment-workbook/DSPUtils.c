@@ -227,6 +227,50 @@ void get_audio_param_data(audio_param_t* audio_param, void* data, uint32_t *leng
     *length = 1;
 };
 
+ref_buffer_t* ref_buf_retain(ref_buffer_t* buf) {
+    if(!(buf)) return NULL;
+
+    buf->ref_count++;
+    return buf;
+};
+
+void ref_buf_release(ref_buffer_t* buf) {
+
+    if(!(buf) || (buf->ref_count < 1)) {
+        return ;
+    };
+
+    buf->ref_count--;
+    if(buf->ref_count == 0) {
+        if(buf->data != NULL) free(buf->data);
+        free(buf);
+    };
+
+    return ;
+};
+
+void gc_sweep(gc_object_t** head_ref) {
+    
+    if(!(head_ref) || !(*head_ref)) return;
+
+    gc_object_t **tmp = head_ref;
+    gc_object_t *free_this = NULL;
+    gc_object_t *next = NULL;
+
+    while(*tmp != NULL) {
+        if((*tmp)->is_marked == 0) {
+            free_this = *tmp;
+            (*tmp) = (*tmp)->next;
+            if(free_this->audio_buffer != NULL) free(free_this->audio_buffer);
+            free(free_this);
+            free_this = NULL;
+        }
+        else {
+            tmp = &((*tmp)->next);
+        }
+    };
+};
+
 #ifdef MODE_DEBUG
 void print_fir_taps(fir_filter_t* fir_filter) {
     for(int i = 0; i < fir_filter->num_of_taps; ++i) {

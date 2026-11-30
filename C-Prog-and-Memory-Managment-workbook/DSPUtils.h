@@ -79,6 +79,19 @@ struct AudioParam {
     };  
 };
 
+struct RefBuffer {
+    float *data;
+    uint32_t ref_count;
+    uint32_t size;
+};
+
+struct GcObject {
+    
+    float *audio_buffer;
+    struct GcObject *next;
+    uint8_t is_marked;
+};
+
 #ifdef MODE_DEBUG
 struct UnoptimizedBufferMeta {
     uint8_t valid;
@@ -112,6 +125,8 @@ typedef union  FloatPacket            float_packet_t;
 typedef struct AudioRingBuf           audio_ring_buf_t;
 typedef enum   ParamType              param_type_t;
 typedef struct AudioParam             audio_param_t;
+typedef struct RefBuffer              ref_buffer_t;
+typedef struct GcObject               gc_object_t;
 
 float normalize_sample_16_bit(int16_t raw_adc);
 void fir_init(const float* const coeffs, uint32_t num_taps, fir_filter_t* fir_filter);
@@ -125,15 +140,16 @@ const char* get_dsp_state_name(dsp_state_t state);
 void print_float_packet(float_packet_t* float_packet);
 float* create_delay_line(uint32_t length_samples);
 void destroy_delay_line(float** delay_line_ptr);
-
 uint32_t swap_endian32(uint32_t val);
 uint8_t is_system_little_endian(void);
-
 float** allocate_track_matrix(uint32_t num_tracks, uint32_t num_samples);
 void mem_swap(void* a, void* b, uint32_t byte_size);
 uint8_t ring_buf_push(audio_ring_buf_t* buf, float sample);
-
 void get_audio_param_data(audio_param_t* audio_param, void* data, uint32_t *length);
+
+ref_buffer_t* ref_buf_retain(ref_buffer_t* buf);
+void ref_buf_release(ref_buffer_t* buf);
+void gc_sweep(gc_object_t** head_ref);
 
 #ifdef MODE_DEBUG
 void print_fir_taps(fir_filter_t* fir_filter);
