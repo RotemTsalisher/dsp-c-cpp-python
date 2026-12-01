@@ -1,0 +1,18 @@
+=== Exercise 10.1: reference counting ===
+Created buffer: ref_count=1, size=4
+After retain: same pointer=yes, ref_count=2 (expected: yes, 2)
+After releasing one owner: ref_count=1 (expected: 1; still alive)
+Releasing final owner; expected to free the buffer and its data.
+Final release returned.
+
+=== Exercise 10.2: mark-and-sweep ===
+Before sweep (expected: unmarked, marked, unmarked, unmarked):
+  node[0]: is_marked=0, audio_buffer=000001E48B79B750
+  node[1]: is_marked=1, audio_buffer=000001E48B79B5D0
+  node[2]: is_marked=0, audio_buffer=000001E48B79B190
+  node[3]: is_marked=0, audio_buffer=000001E48B79B170
+After sweep (expected: one survivor, mark reset to 0):
+  node[0]: is_marked=0, audio_buffer=000001E48B79B5D0
+Sweep checks passed: unmarked nodes removed; survivor retained and reset.
+
+Exercise 10.1 and 10.2 checks passed.

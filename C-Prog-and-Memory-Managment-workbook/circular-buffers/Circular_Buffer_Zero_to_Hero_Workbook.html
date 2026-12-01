@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A self-contained, interactive workbook for designing circular buffers in C—from first principles to optimized SPSC implementations.">
+  <title>Circular Buffers: Zero to Hero — Interactive C Workbook</title>
+  <style>
+    :root{
+      --ink:#16212b;--muted:#5d6b76;--paper:#f5f7f8;--card:#fff;--line:#d9e1e6;
+      --navy:#102a43;--blue:#1261a0;--cyan:#12a8b5;--mint:#dff6ef;--amber:#f4b942;
+      --red:#b33a3a;--code:#0b1720;--code-ink:#d9f3f0;--shadow:0 14px 38px rgba(16,42,67,.11);
+      --radius:18px;--sidebar:290px;
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:var(--blue)} code,kbd,pre{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+    code{font-size:.93em} :not(pre)>code{background:#e8eef2;padding:.12rem .34rem;border-radius:5px;color:#183a54}
+    button,input{font:inherit} button{cursor:pointer}
+    .skip{position:absolute;left:-9999px}.skip:focus{left:1rem;top:1rem;z-index:99;background:#fff;padding:.6rem 1rem;border-radius:8px}
+    .topbar{position:fixed;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,var(--cyan),var(--amber));z-index:20}
+    #progressBar{height:100%;width:0;background:var(--navy);transition:width .25s}
+    aside{position:fixed;inset:5px auto 0 0;width:var(--sidebar);padding:1.4rem 1.1rem 2rem;background:var(--navy);color:white;overflow:auto;z-index:10}
+    .brand{display:flex;gap:.8rem;align-items:center;margin-bottom:1.2rem}.brand-mark{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--cyan) 0 72%,var(--amber) 72% 100%);color:#fff;font-weight:900;box-shadow:inset 0 0 0 7px var(--navy)}
+    .brand strong{display:block;line-height:1.15}.brand small{color:#b9c8d3}.side-progress{background:#183c59;border:1px solid #2b536f;padding:.8rem;border-radius:12px;margin:.8rem 0 1rem}.side-progress b{color:#8ce1dc}.side-progress div{height:7px;background:#0a2235;border-radius:10px;overflow:hidden;margin-top:.5rem}.side-progress div span{display:block;height:100%;background:var(--cyan);width:0}
+    nav a{display:block;color:#d4e0e8;text-decoration:none;padding:.42rem .55rem;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-size:.91rem}nav a:hover,nav a.active{background:#183c59;color:white;border-left-color:var(--amber)}
+    .side-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}.side-actions button{border:1px solid #42637b;background:#183c59;color:#fff;border-radius:9px;padding:.5rem}.side-actions button:hover{background:#24506e}
+    main{margin-left:var(--sidebar)}
+    .hero{min-height:92vh;display:grid;align-content:center;padding:5rem clamp(1.4rem,6vw,6.5rem);color:white;background:radial-gradient(circle at 85% 25%,rgba(18,168,181,.34),transparent 28%),linear-gradient(135deg,#0d2335,#123f5f 66%,#0c6c78);position:relative;overflow:hidden}
+    .hero:after{content:"";position:absolute;right:-12vw;bottom:-25vw;width:56vw;height:56vw;border:38px solid rgba(255,255,255,.07);border-radius:50%}
+    .eyebrow{color:#84e5df;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}.hero h1{font-size:clamp(3rem,8vw,7.4rem);line-height:.9;letter-spacing:-.065em;margin:.8rem 0 1.2rem;max-width:1050px}.hero h1 span{color:var(--amber)}.hero p{max-width:760px;font-size:1.2rem;color:#d9e7ee}.hero-meta{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.5rem}.pill{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:.35rem .7rem;background:rgba(255,255,255,.07);font-size:.88rem}
+    .hero .start{display:inline-block;margin-top:2rem;background:var(--amber);color:#172536;text-decoration:none;font-weight:900;border-radius:12px;padding:.85rem 1.1rem;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+    .content{max-width:1100px;margin:auto;padding:1rem clamp(1rem,4vw,3.5rem) 8rem}
+    .chapter{scroll-margin-top:1rem;padding-top:5.5rem}.chapter-head{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:start;margin-bottom:1.5rem}.chapter-num{font-weight:900;color:var(--cyan);font-size:3rem;line-height:1}.chapter h2{font-size:clamp(2rem,4vw,3.7rem);line-height:1.02;letter-spacing:-.045em;margin:0}.chapter-lead{font-size:1.1rem;color:var(--muted);max-width:830px}
+    h3{font-size:1.45rem;margin:2rem 0 .7rem;color:var(--navy)}h4{font-size:1.05rem;margin:1.3rem 0 .4rem}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:1rem}.span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-6{grid-column:span 6}.span-7{grid-column:span 7}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+    .card,.exercise,.lab,.callout{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.25rem;box-shadow:var(--shadow)}.card h3,.card h4{margin-top:0}.card.accent{border-top:5px solid var(--cyan)}
+    .triad{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:1.5rem 0}.triad>div{padding:1rem;border-radius:14px;border:1px solid var(--line);background:#fff}.triad b{display:block;color:var(--blue);text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;margin-bottom:.3rem}
+    .callout{box-shadow:none;margin:1rem 0}.callout.info{background:#e8f6f7;border-color:#b9e4e6}.callout.warn{background:#fff7e3;border-color:#f1d28a}.callout.danger{background:#fff0ef;border-color:#efc2be}.callout strong:first-child{color:var(--navy)}
+    table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-size:.94rem}th,td{padding:.75rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{background:#e8eff3;color:var(--navy)}tr:last-child td{border-bottom:0}
+    pre{position:relative;margin:1rem 0;background:var(--code);color:var(--code-ink);padding:1.1rem;border-radius:14px;overflow:auto;line-height:1.52;border:1px solid #244254;tab-size:4}pre code{font-size:.86rem}.copy{position:absolute;right:.55rem;top:.55rem;border:1px solid #456171;background:#152936;color:#d9f3f0;border-radius:7px;padding:.25rem .55rem;font-size:.74rem}.copy:hover{background:#214153}.kw{color:#f2ca6b}.ty{color:#7ed6d0}.cm{color:#89a2b1}.fn{color:#a9d5ff}.num{color:#ffa78e}
+    .ring-wrap{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1fr);gap:1.2rem;align-items:center}.ring{width:min(360px,100%);aspect-ratio:1;margin:auto;position:relative;border-radius:50%;border:54px solid #dce8ed;box-shadow:inset 0 0 0 2px #b8ccd5}.slot{position:absolute;left:50%;top:50%;width:54px;height:40px;margin:-20px -27px;display:grid;place-items:center;background:#fff;border:2px solid #7393a5;border-radius:9px;font-weight:800;transform:rotate(calc(var(--i)*45deg)) translateY(-138px) rotate(calc(var(--i)*-45deg));transition:.2s}.slot.used{background:#8ddbd4;border-color:#0c7f88}.slot.read{outline:4px solid var(--amber)}.pointer{display:inline-block;padding:.25rem .55rem;border-radius:8px;color:#fff;font-weight:800;margin-right:.35rem}.pointer.w{background:var(--cyan)}.pointer.r{background:var(--amber);color:#29313b}
+    .sim-controls{display:flex;gap:.5rem;flex-wrap:wrap}.sim-controls button,.check-btn,.quiz button{border:0;background:var(--blue);color:#fff;border-radius:9px;padding:.55rem .8rem;font-weight:700}.sim-controls button.secondary{background:#5f6d77}.sim-state{font-family:monospace;background:#e8eef2;padding:.8rem;border-radius:10px;margin:.8rem 0;white-space:pre-wrap}
+    .exercise{margin:1.2rem 0;border-left:6px solid var(--amber)}.exercise-head{display:flex;justify-content:space-between;gap:1rem;align-items:start}.difficulty{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;padding:.25rem .55rem;border-radius:999px;background:#e9f4f5;color:#08636a;font-weight:800}.exercise ol{padding-left:1.25rem}.task-check{display:flex;gap:.6rem;align-items:center;background:#f0f5f7;padding:.6rem .8rem;border-radius:10px;margin-top:1rem}.task-check input{width:19px;height:19px;accent-color:var(--cyan)}
+    details{border:1px solid var(--line);border-radius:12px;background:#fbfcfc;margin:.8rem 0}summary{padding:.8rem 1rem;cursor:pointer;color:var(--blue);font-weight:800}details>div{padding:0 1rem 1rem}
+    .quiz{background:#edf6f6;border:1px solid #c2e1e1;padding:1rem;border-radius:14px;margin:1rem 0}.quiz label{display:block;margin:.35rem 0}.quiz .feedback{font-weight:800;margin-left:.6rem}.ok{color:#087a50}.no{color:var(--red)}
+    .formula{font:700 1.05rem/1.4 monospace;background:#102a43;color:white;border-radius:12px;padding:1rem;overflow:auto}.steps{counter-reset:step}.step{position:relative;padding-left:3.4rem;margin:1.2rem 0;min-height:2.5rem}.step:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;background:var(--cyan);color:white;font-weight:900}
+    .metric{font-size:2rem;font-weight:900;color:var(--navy);line-height:1}.mini{color:var(--muted);font-size:.9rem}.checklist{padding:0;list-style:none}.checklist li{padding:.45rem 0 .45rem 1.7rem;position:relative}.checklist li:before{content:"✓";position:absolute;left:0;color:#07916f;font-weight:900}.anti{padding:0;list-style:none}.anti li{padding:.45rem 0 .45rem 1.7rem;position:relative}.anti li:before{content:"×";position:absolute;left:0;color:var(--red);font-weight:900}
+    .roadmap{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem}.roadmap div{background:#fff;border:1px solid var(--line);padding:.8rem;border-radius:12px;text-align:center}.roadmap b{display:block;color:var(--blue)}
+    footer{background:var(--navy);color:#cfe0e9;padding:3rem clamp(1rem,6vw,5rem);margin-left:var(--sidebar)}footer a{color:#8ce1dc}.sources li{margin:.5rem 0}
+    .mobile-nav{display:none;position:fixed;right:1rem;bottom:1rem;z-index:30;border:0;border-radius:50%;width:52px;height:52px;background:var(--navy);color:#fff;font-size:1.3rem;box-shadow:var(--shadow)}
+    @media(max-width:900px){aside{transform:translateX(-100%);transition:.25s}aside.open{transform:none}.mobile-nav{display:block}main,footer{margin-left:0}.span-4,.span-5,.span-6,.span-7,.span-8{grid-column:span 12}.triad,.ring-wrap{grid-template-columns:1fr}.roadmap{grid-template-columns:1fr 1fr}.hero{min-height:auto;padding-top:6rem;padding-bottom:6rem}.ring{transform:scale(.84);margin-block:-25px}}
+    @media(max-width:560px){.chapter-head{grid-template-columns:1fr}.chapter-num{font-size:1rem}.triad{grid-template-columns:1fr}.roadmap{grid-template-columns:1fr}.hero h1{font-size:3.2rem}.ring{transform:scale(.7);margin-block:-55px}}
+    @media print{aside,.mobile-nav,.topbar,.copy,.sim-controls,.start{display:none!important}main,footer{margin-left:0}.hero{min-height:auto;padding:2rem;background:#fff!important;color:#000;border-bottom:3px solid #000}.hero h1 span{color:#000}.hero p,.eyebrow{color:#333}.content{max-width:none;padding:0}.chapter{padding-top:1.5rem;break-before:page}.card,.exercise,.lab,.callout,pre,table{box-shadow:none;break-inside:avoid}details>div{display:block!important}footer{background:#fff;color:#000}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to workbook</a>
+<div class="topbar"><div id="progressBar"></div></div>
+<aside id="sidebar" aria-label="Workbook navigation">
+  <div class="brand"><div class="brand-mark">↻</div><div><strong>Circular Buffers</strong><small>Zero to Hero Workbook</small></div></div>
+  <div class="side-progress"><span id="doneText">0 of 12 exercises complete</span><div><span id="doneBar"></span></div></div>
+  <nav>
+    <a href="#start">Start here</a><a href="#mental-model">1 · Mental model</a><a href="#design">2 · Design decisions</a><a href="#build">3 · Build it in C</a><a href="#verify">4 · Prove it works</a><a href="#optimize">5 · Optimize</a><a href="#bulk">6 · Bulk I/O</a><a href="#concurrency">7 · SPSC concurrency</a><a href="#realtime">8 · DSP & real-time</a><a href="#debug">9 · Debugging</a><a href="#capstone">10 · Capstone</a><a href="#reference">Reference card</a>
+  </nav>
+  <div class="side-actions"><button id="printBtn">Print / PDF</button><button id="resetProgress">Reset</button></div>
+</aside>
+<button class="mobile-nav" id="mobileNav" aria-label="Toggle navigation">☰</button>
+<main id="main">
+<section class="hero" id="start">
+  <div class="eyebrow">Interactive workbook · C11 · DSP-friendly</div>
+  <h1>Circular Buffers<br><span>Zero → Hero</span></h1>
+  <p>Design a ring buffer from first principles, make its invariants precise, implement and test it, then graduate to power-of-two indexing, bulk transfers, and a correct single-producer/single-consumer queue.</p>
+  <div class="hero-meta"><span class="pill">10 chapters</span><span class="pill">12 coding exercises</span><span class="pill">Runnable C examples</span><span class="pill">Self-contained & printable</span></div>
+  <a class="start" href="#mental-model">Begin the workbook ↓</a>
+</section>
+<div class="content">
+<section class="chapter" id="mental-model">
+  <div class="chapter-head"><div class="chapter-num">01</div><div><h2>Build the mental model</h2><p class="chapter-lead">A circular buffer is a fixed-size array whose logical end connects to its beginning. Two cursors describe the live region: the next place to write and the next place to read.</p></div></div>
+  <div class="triad"><div><b>Instruction</b>Separate physical storage from logical order. The array does not move; only cursors move.</div><div><b>Example</b>After writing A, B, C into 4 slots, reading twice, then writing D and E, the physical array may be [E, B, C, D] while logical order is C, D, E.</div><div><b>Exercise</b>Trace the two cursors by hand before writing code.</div></div>
+  <div class="ring-wrap card">
+    <div class="ring" id="ring" aria-label="Eight-slot ring simulator">
+      <div class="slot" style="--i:0">0</div><div class="slot" style="--i:1">1</div><div class="slot" style="--i:2">2</div><div class="slot" style="--i:3">3</div><div class="slot" style="--i:4">4</div><div class="slot" style="--i:5">5</div><div class="slot" style="--i:6">6</div><div class="slot" style="--i:7">7</div>
+    </div>
+    <div><h3>Interactive ring: reserved-slot model</h3><p><span class="pointer w">w</span> next write &nbsp; <span class="pointer r">r</span> next read. Capacity is 8, usable capacity is 7.</p><div class="sim-controls"><button id="pushSim">Push</button><button id="popSim">Pop</button><button id="resetSim" class="secondary">Reset</button></div><div class="sim-state" id="simState"></div><p class="mini" id="simMessage">The initial state is empty because w == r.</p></div>
+  </div>
+  <h3>Vocabulary that prevents bugs</h3>
+  <div class="grid"><div class="card span-4"><h4>Capacity</h4><p>Number of physical array elements. Depending on the state model, usable capacity can be equal to this number or one less.</p></div><div class="card span-4"><h4>Write cursor (head)</h4><p>Index of the next slot the producer will fill. Publishing this cursor makes newly written data visible.</p></div><div class="card span-4"><h4>Read cursor (tail)</h4><p>Index of the next slot the consumer will take. Advancing it returns capacity to the producer.</p></div></div>
+  <div class="formula">wrapped(i) = i % capacity
+power-of-two only: wrapped(i) = i &amp; (capacity - 1)</div>
+  <div class="exercise" data-ex="1"><div class="exercise-head"><div><h3>Exercise 1 · Trace a ring</h3><p>Reserved-slot ring, physical capacity 4, initial <code>w = 0</code>, <code>r = 0</code>.</p></div><span class="difficulty">Warm-up</span></div><ol><li>Push 10, 20, 30.</li><li>Attempt to push 40.</li><li>Pop twice.</li><li>Push 40, then 50.</li></ol><p>Record <code>w</code>, <code>r</code>, logical contents, and whether each operation succeeds.</p><details><summary>Hint</summary><div>Full means <code>next(w) == r</code>. Empty means <code>w == r</code>.</div></details><details><summary>Solution</summary><div><p>After pushes: <code>w=3, r=0</code>, contents 10,20,30. Push 40 fails. After two pops: <code>w=3, r=2</code>, contents 30. Push 40 gives <code>w=0</code>; push 50 gives <code>w=1</code>. Final logical contents: 30,40,50.</p></div></details><label class="task-check"><input type="checkbox"> I traced every state without running code.</label></div>
+  <div class="quiz" data-answer="b"><strong>Checkpoint:</strong> In the reserved-slot model, what does <code>w == r</code> mean?<label><input type="radio" name="q1" value="a"> Full</label><label><input type="radio" name="q1" value="b"> Empty</label><label><input type="radio" name="q1" value="c"> Corrupted</label><button>Check</button><span class="feedback" aria-live="polite"></span></div>
+</section>
+
+<section class="chapter" id="design">
+  <div class="chapter-head"><div class="chapter-num">02</div><div><h2>Choose a state model</h2><p class="chapter-lead">The array and cursors are easy. The central design problem is distinguishing empty from full. Choose the rule before choosing the API.</p></div></div>
+  <table><thead><tr><th>Model</th><th>Empty</th><th>Full</th><th>Usable slots</th><th>Trade-off</th></tr></thead><tbody>
+    <tr><td><strong>Reserve one slot</strong></td><td><code>w == r</code></td><td><code>next(w) == r</code></td><td><code>N - 1</code></td><td>Simple; excellent for SPSC; sacrifices one element.</td></tr>
+    <tr><td><strong>Store a count</strong></td><td><code>count == 0</code></td><td><code>count == N</code></td><td><code>N</code></td><td>Intuitive; count is shared mutable state under concurrency.</td></tr>
+    <tr><td><strong>Store a full flag</strong></td><td><code>w == r &amp;&amp; !full</code></td><td><code>w == r &amp;&amp; full</code></td><td><code>N</code></td><td>Uses all slots; both sides may need to touch the flag.</td></tr>
+    <tr><td><strong>Monotonic counters</strong></td><td><code>write == read</code></td><td><code>write - read == N</code></td><td><code>N</code></td><td>Elegant sizing; requires deliberate unsigned-overflow reasoning.</td></tr>
+  </tbody></table>
+  <div class="callout warn"><strong>Design rule:</strong> Never add a “full check” by intuition. Write the representation invariant first, then derive the check from it.</div>
+  <h3>Specify behavior before implementation</h3>
+  <div class="steps"><div class="step"><strong>Element type:</strong> fixed <code>float</code>, byte stream, or generic element size?</div><div class="step"><strong>Ownership:</strong> caller-supplied storage or dynamic allocation?</div><div class="step"><strong>Overflow policy:</strong> reject newest, overwrite oldest, block, or report partial write?</div><div class="step"><strong>Concurrency:</strong> none, interrupt/main, SPSC threads, or multiple producers/consumers?</div><div class="step"><strong>Latency:</strong> one element at a time or spans/blocks?</div></div>
+  <h3>A precise contract</h3>
+  <pre><button class="copy">Copy</button><code><span class="cm">/* Reserved-slot float ring contract */</span>
+<span class="cm">/* Invariants:
+ *   data != NULL
+ *   capacity >= 2
+ *   0 <= read &lt; capacity
+ *   0 <= write &lt; capacity
+ *   empty: write == read
+ *   full:  next(write) == read
+ *   usable capacity: capacity - 1
+ */</span>
+<span class="ty">bool</span> <span class="fn">ring_push</span>(ring_t *q, <span class="ty">float</span> value); <span class="cm">// false if full</span>
+<span class="ty">bool</span> <span class="fn">ring_pop</span> (ring_t *q, <span class="ty">float</span> *out);  <span class="cm">// false if empty</span></code></pre>
+  <div class="exercise" data-ex="2"><div class="exercise-head"><div><h3>Exercise 2 · Write the policy</h3><p>Design a ring for an audio capture ISR feeding a foreground encoder.</p></div><span class="difficulty">Design</span></div><p>State: element type, capacity rule, overflow behavior, concurrency model, and whether allocation is allowed after initialization. Add one sentence explaining each choice.</p><details><summary>One defensible answer</summary><div><p><code>int16_t</code> samples; power-of-two physical capacity; reserved slot; reject and count dropped samples; ISR is producer and foreground is consumer; caller-supplied static storage; no allocation or blocking after initialization.</p></div></details><label class="task-check"><input type="checkbox"> My design names every policy explicitly.</label></div>
+</section>
+
+<section class="chapter" id="build">
+  <div class="chapter-head"><div class="chapter-num">03</div><div><h2>Build the baseline in C</h2><p class="chapter-lead">Start with readable, correct code. Optimize only after invariants and tests are stable.</p></div></div>
+  <pre><button class="copy">Copy</button><code><span class="kw">#include</span> &lt;stdbool.h&gt;
+<span class="kw">#include</span> &lt;stddef.h&gt;
+
+<span class="kw">typedef struct</span> {
+    <span class="ty">float</span>  *data;
+    <span class="ty">size_t</span>  capacity; <span class="cm">/* physical slots, must be >= 2 */</span>
+    <span class="ty">size_t</span>  read;     <span class="cm">/* next item to consume */</span>
+    <span class="ty">size_t</span>  write;    <span class="cm">/* next slot to fill */</span>
+} ring_t;
+
+<span class="kw">static</span> <span class="ty">size_t</span> <span class="fn">next_index</span>(<span class="ty">size_t</span> i, <span class="ty">size_t</span> capacity)
+{
+    ++i;
+    <span class="kw">return</span> (i == capacity) ? <span class="num">0</span> : i; <span class="cm">/* no division */</span>
+}
+
+<span class="ty">bool</span> <span class="fn">ring_init</span>(ring_t *q, <span class="ty">float</span> *storage, <span class="ty">size_t</span> capacity)
+{
+    <span class="kw">if</span> (q == NULL || storage == NULL || capacity &lt; <span class="num">2</span>)
+        <span class="kw">return false</span>;
+
+    *q = (ring_t){ .data = storage, .capacity = capacity,
+                   .read = <span class="num">0</span>, .write = <span class="num">0</span> };
+    <span class="kw">return true</span>;
+}
+
+<span class="ty">bool</span> <span class="fn">ring_empty</span>(<span class="kw">const</span> ring_t *q)
+{
+    <span class="kw">return</span> q-&gt;write == q-&gt;read;
+}
+
+<span class="ty">bool</span> <span class="fn">ring_full</span>(<span class="kw">const</span> ring_t *q)
+{
+    <span class="kw">return</span> next_index(q-&gt;write, q-&gt;capacity) == q-&gt;read;
+}
+
+<span class="ty">bool</span> <span class="fn">ring_push</span>(ring_t *q, <span class="ty">float</span> value)
+{
+    <span class="kw">const</span> <span class="ty">size_t</span> next = next_index(q-&gt;write, q-&gt;capacity);
+    <span class="kw">if</span> (next == q-&gt;read)
+        <span class="kw">return false</span>;
+
+    q-&gt;data[q-&gt;write] = value; <span class="cm">/* write payload first */</span>
+    q-&gt;write = next;           <span class="cm">/* then publish cursor */</span>
+    <span class="kw">return true</span>;
+}
+
+<span class="ty">bool</span> <span class="fn">ring_pop</span>(ring_t *q, <span class="ty">float</span> *out)
+{
+    <span class="kw">if</span> (out == NULL || q-&gt;read == q-&gt;write)
+        <span class="kw">return false</span>;
+
+    *out = q-&gt;data[q-&gt;read];
+    q-&gt;read = next_index(q-&gt;read, q-&gt;capacity);
+    <span class="kw">return true</span>;
+}</code></pre>
+  <div class="callout info"><strong>Cursor ownership:</strong> <code>push</code> changes only <code>write</code>; <code>pop</code> changes only <code>read</code>. A push must not assign <code>read = write</code>.</div>
+  <h3>Derive size without storing it</h3>
+  <pre><button class="copy">Copy</button><code><span class="ty">size_t</span> <span class="fn">ring_size</span>(<span class="kw">const</span> ring_t *q)
+{
+    <span class="kw">if</span> (q-&gt;write &gt;= q-&gt;read)
+        <span class="kw">return</span> q-&gt;write - q-&gt;read;
+    <span class="kw">return</span> q-&gt;capacity - q-&gt;read + q-&gt;write;
+}
+
+<span class="ty">size_t</span> <span class="fn">ring_free</span>(<span class="kw">const</span> ring_t *q)
+{
+    <span class="kw">return</span> (q-&gt;capacity - <span class="num">1</span>) - ring_size(q);
+}</code></pre>
+  <div class="exercise" data-ex="3"><div class="exercise-head"><div><h3>Exercise 3 · Finish the API</h3><p>Implement <code>ring_peek(q, offset, out)</code>. Offset 0 is the next element to pop.</p></div><span class="difficulty">Core</span></div><p>It must reject <code>out == NULL</code> and <code>offset &gt;= ring_size(q)</code>, without moving either cursor.</p><details><summary>Solution</summary><div><pre><code><span class="ty">bool</span> <span class="fn">ring_peek</span>(<span class="kw">const</span> ring_t *q, <span class="ty">size_t</span> offset, <span class="ty">float</span> *out)
+{
+    <span class="kw">if</span> (out == NULL || offset &gt;= ring_size(q))
+        <span class="kw">return false</span>;
+    <span class="ty">size_t</span> i = q-&gt;read + offset;
+    <span class="kw">if</span> (i &gt;= q-&gt;capacity) i -= q-&gt;capacity;
+    *out = q-&gt;data[i];
+    <span class="kw">return true</span>;
+}</code></pre></div></details><label class="task-check"><input type="checkbox"> I implemented and tested peek.</label></div>
+  <div class="exercise" data-ex="4"><div class="exercise-head"><div><h3>Exercise 4 · Add overwrite-oldest</h3><p>Implement a deliberate “always succeeds” push policy.</p></div><span class="difficulty">Core</span></div><p>If the ring is full, advance <code>read</code> once before publishing the new write cursor. Return a flag telling the caller whether an old item was discarded.</p><details><summary>Reasoning</summary><div>Overwriting is a policy, not an accidental side effect. The caller may need a drop counter. In concurrent code, this policy breaks single-owner cursor discipline because the producer modifies <code>read</code>; synchronize accordingly or avoid it.</div></details><label class="task-check"><input type="checkbox"> I implemented overwrite and documented its concurrency impact.</label></div>
+</section>
+
+<section class="chapter" id="verify">
+  <div class="chapter-head"><div class="chapter-num">04</div><div><h2>Prove it with tests</h2><p class="chapter-lead">Most ring bugs live at boundaries: empty, one item, full, and wrap-around. Tests should attack transitions, not just steady state.</p></div></div>
+  <div class="grid"><div class="card span-6"><h3>Minimum deterministic suite</h3><ul class="checklist"><li>Fresh ring is empty, not full.</li><li>Pop from empty fails and leaves state unchanged.</li><li>Push then pop preserves a value.</li><li>Fill to usable capacity; next push fails.</li><li>Drain; next pop fails.</li><li>Wrap both cursors multiple times.</li><li>FIFO order survives interleaving.</li><li>Invalid initialization is rejected.</li></ul></div><div class="card span-6"><h3>Model-based test</h3><p>Run random push/pop operations against both your ring and a simple reference queue. After every operation, compare:</p><ul><li>success/failure result;</li><li>returned value;</li><li>size and free space;</li><li>logical sequence via peek.</li></ul><p class="mini">A slow, obvious oracle is ideal test code.</p></div></div>
+  <pre><button class="copy">Copy</button><code><span class="kw">#include</span> &lt;assert.h&gt;
+
+<span class="kw">static void</span> <span class="fn">test_wrap_and_order</span>(<span class="kw">void</span>)
+{
+    <span class="ty">float</span> storage[<span class="num">4</span>];
+    ring_t q;
+    assert(ring_init(&amp;q, storage, <span class="num">4</span>));
+
+    assert(ring_push(&amp;q, <span class="num">10</span>));
+    assert(ring_push(&amp;q, <span class="num">20</span>));
+    assert(ring_push(&amp;q, <span class="num">30</span>));
+    assert(!ring_push(&amp;q, <span class="num">40</span>));
+
+    <span class="ty">float</span> x;
+    assert(ring_pop(&amp;q, &amp;x) &amp;&amp; x == <span class="num">10</span>);
+    assert(ring_pop(&amp;q, &amp;x) &amp;&amp; x == <span class="num">20</span>);
+    assert(ring_push(&amp;q, <span class="num">40</span>));
+    assert(ring_push(&amp;q, <span class="num">50</span>));
+
+    <span class="kw">const</span> <span class="ty">float</span> expected[] = { <span class="num">30</span>, <span class="num">40</span>, <span class="num">50</span> };
+    <span class="kw">for</span> (<span class="ty">size_t</span> i = <span class="num">0</span>; i &lt; <span class="num">3</span>; ++i) {
+        assert(ring_pop(&amp;q, &amp;x));
+        assert(x == expected[i]);
+    }
+    assert(ring_empty(&amp;q));
+}</code></pre>
+  <div class="exercise" data-ex="5"><div class="exercise-head"><div><h3>Exercise 5 · State-machine fuzzing</h3><p>Write 100,000 pseudo-random push/pop operations and compare against a reference array queue.</p></div><span class="difficulty">Testing</span></div><p>Use a fixed PRNG seed so failures reproduce. Print the seed and last 20 operations on mismatch. Assert cursor bounds after every operation.</p><details><summary>Extra challenge</summary><div>Run with AddressSanitizer and UndefinedBehaviorSanitizer, for example: <code>cc -std=c11 -Wall -Wextra -Wconversion -fsanitize=address,undefined -g ring.c test.c</code>.</div></details><label class="task-check"><input type="checkbox"> My randomized test completed with sanitizers enabled.</label></div>
+</section>
+
+<section class="chapter" id="optimize">
+  <div class="chapter-head"><div class="chapter-num">05</div><div><h2>Optimize deliberately</h2><p class="chapter-lead">Optimization begins with workload and measurement. The fastest index operation is irrelevant if cache misses, copying, or synchronization dominate.</p></div></div>
+  <h3>Three wrapping strategies</h3>
+  <table><thead><tr><th>Strategy</th><th>Code</th><th>Capacity</th><th>Notes</th></tr></thead><tbody><tr><td>Modulo</td><td><code>(i + 1) % N</code></td><td>Any positive N</td><td>Clear; constant N may be optimized by the compiler.</td></tr><tr><td>Conditional reset</td><td><code>++i; if (i == N) i = 0;</code></td><td>Any positive N</td><td>No division; branch is usually predictable.</td></tr><tr><td>Bit mask</td><td><code>(i + 1) &amp; (N - 1)</code></td><td>Power of two only</td><td>Cheap and branchless; validate N.</td></tr></tbody></table>
+  <div class="callout danger"><strong>Classic trap:</strong> <code>i &amp; (capacity - 1)</code> is equivalent to modulo only when <code>capacity</code> is a nonzero power of two.</div>
+  <pre><button class="copy">Copy</button><code><span class="kw">static inline</span> <span class="ty">bool</span> <span class="fn">is_power_of_two</span>(<span class="ty">size_t</span> n)
+{
+    <span class="kw">return</span> n != <span class="num">0</span> &amp;&amp; (n &amp; (n - <span class="num">1</span>)) == <span class="num">0</span>;
+}
+
+<span class="kw">static inline</span> <span class="ty">size_t</span> <span class="fn">next_pow2</span>(<span class="ty">size_t</span> i, <span class="ty">size_t</span> mask)
+{
+    <span class="kw">return</span> (i + <span class="num">1</span>) &amp; mask; <span class="cm">/* mask = capacity - 1 */</span>
+}</code></pre>
+  <h3>Optimization ladder</h3>
+  <div class="roadmap"><div><b>1 · Correctness</b>Invariants + tests</div><div><b>2 · Measure</b>Real workload</div><div><b>3 · Reduce copies</b>Bulk/span API</div><div><b>4 · Locality</b>Layout + batching</div><div><b>5 · Arithmetic</b>Mask/branch</div></div>
+  <div class="grid" style="margin-top:1rem"><div class="card span-6"><h3>Useful optimizations</h3><ul class="checklist"><li>Power-of-two capacity and cached mask.</li><li>Inline tiny cursor helpers.</li><li>Batch writes and reads.</li><li>Expose contiguous spans to avoid temporary copies.</li><li>Separate frequently written producer/consumer cursors in threaded hot paths.</li><li>Use unsigned indices and explicit constraints.</li></ul></div><div class="card span-6"><h3>Premature or risky</h3><ul class="anti"><li>Removing checks without profiling.</li><li>Assuming <code>volatile</code> provides thread synchronization.</li><li>Changing overflow policy for speed.</li><li>Using bit masks with arbitrary capacity.</li><li>Benchmarking debug builds or only one operation.</li><li>Comparing nanoseconds without verifying output.</li></ul></div></div>
+  <div class="exercise" data-ex="6"><div class="exercise-head"><div><h3>Exercise 6 · Convert to mask indexing</h3><p>Add <code>mask</code> to the structure and require a power-of-two capacity.</p></div><span class="difficulty">Optimization</span></div><ol><li>Validate capacity at init.</li><li>Set <code>mask = capacity - 1</code>.</li><li>Replace all wrapping with <code>(index + 1) &amp; mask</code>.</li><li>Run the unchanged test suite.</li></ol><details><summary>Review question</summary><div>With physical capacity 1024 and the reserved-slot model, usable capacity is 1023—not 1024.</div></details><label class="task-check"><input type="checkbox"> All original tests pass with mask indexing.</label></div>
+  <div class="exercise" data-ex="7"><div class="exercise-head"><div><h3>Exercise 7 · Benchmark honestly</h3><p>Compare modulo, conditional reset, and masking.</p></div><span class="difficulty">Measurement</span></div><p>Compile optimized, run enough iterations, consume results so work cannot be removed, test realistic batch sizes, repeat, and report median plus spread. Inspect generated assembly before claiming why one wins.</p><label class="task-check"><input type="checkbox"> I measured rather than assumed.</label></div>
+</section>
+
+<section class="chapter" id="bulk">
+  <div class="chapter-head"><div class="chapter-num">06</div><div><h2>Think in spans, not samples</h2><p class="chapter-lead">A logical region can cross the physical end of the array, so any readable or writable region is at most two contiguous spans.</p></div></div>
+  <div class="formula">first_span = min(requested, capacity - physical_index)
+second_span = requested - first_span</div>
+  <pre><button class="copy">Copy</button><code><span class="kw">#include</span> &lt;string.h&gt;
+
+<span class="ty">size_t</span> <span class="fn">ring_write</span>(ring_t *q, <span class="kw">const</span> <span class="ty">float</span> *src, <span class="ty">size_t</span> count)
+{
+    <span class="ty">size_t</span> n = count &lt; ring_free(q) ? count : ring_free(q);
+    <span class="ty">size_t</span> first = n;
+    <span class="ty">size_t</span> to_end = q-&gt;capacity - q-&gt;write;
+    <span class="kw">if</span> (first &gt; to_end) first = to_end;
+
+    memcpy(&amp;q-&gt;data[q-&gt;write], src, first * <span class="kw">sizeof</span> *src);
+    memcpy(&amp;q-&gt;data[<span class="num">0</span>], src + first, (n - first) * <span class="kw">sizeof</span> *src);
+    q-&gt;write = (q-&gt;write + n) % q-&gt;capacity;
+    <span class="kw">return</span> n;
+}</code></pre>
+  <div class="callout info"><strong>Why two copies?</strong> The first reaches the physical end; the second continues at index 0. If there is no wrap, the second length is zero.</div>
+  <h3>Zero-copy claim/commit API</h3>
+  <p>For high-throughput pipelines, let the caller write directly into free storage, then commit exactly the initialized count. The dual operation lets a consumer inspect a readable span, then release it.</p>
+  <pre><button class="copy">Copy</button><code><span class="kw">typedef struct</span> { <span class="ty">float</span> *ptr; <span class="ty">size_t</span> len; } write_span_t;
+<span class="kw">typedef struct</span> { <span class="kw">const</span> <span class="ty">float</span> *ptr; <span class="ty">size_t</span> len; } read_span_t;
+
+write_span_t <span class="fn">ring_claim_write</span>(ring_t *q);
+<span class="ty">void</span>         <span class="fn">ring_commit_write</span>(ring_t *q, <span class="ty">size_t</span> initialized);
+read_span_t  <span class="fn">ring_claim_read</span>(<span class="kw">const</span> ring_t *q);
+<span class="ty">void</span>         <span class="fn">ring_release_read</span>(ring_t *q, <span class="ty">size_t</span> consumed);</code></pre>
+  <div class="exercise" data-ex="8"><div class="exercise-head"><div><h3>Exercise 8 · Complete bulk read</h3><p>Implement <code>ring_read(q, dst, count)</code> as the mirror of <code>ring_write</code>.</p></div><span class="difficulty">Performance</span></div><p>Return the number actually read. Clamp to <code>ring_size(q)</code>, use at most two <code>memcpy</code> calls, and advance <code>read</code> by the returned count.</p><details><summary>Tests to add</summary><div>Zero count; less than available; more than available; exactly to array end; across wrap; destination order.</div></details><label class="task-check"><input type="checkbox"> Bulk read passes boundary tests.</label></div>
+</section>
+
+<section class="chapter" id="concurrency">
+  <div class="chapter-head"><div class="chapter-num">07</div><div><h2>Graduate to SPSC</h2><p class="chapter-lead">Single-producer/single-consumer is a special and powerful case: only the producer writes the write cursor; only the consumer writes the read cursor. C11 atomics establish visibility and prevent data races.</p></div></div>
+  <div class="callout warn"><strong>Scope:</strong> This design is SPSC only. It is not safe for two producers or two consumers. <code>volatile</code> alone is not a substitute for atomics or the required platform primitives.</div>
+  <pre><button class="copy">Copy</button><code><span class="kw">#include</span> &lt;stdatomic.h&gt;
+<span class="kw">#include</span> &lt;stdbool.h&gt;
+<span class="kw">#include</span> &lt;stddef.h&gt;
+
+<span class="kw">typedef struct</span> {
+    <span class="ty">float</span> *data;
+    <span class="ty">size_t</span> capacity; <span class="cm">/* power of two, >= 2 */</span>
+    <span class="ty">size_t</span> mask;
+    _Atomic <span class="ty">size_t</span> read;
+    _Atomic <span class="ty">size_t</span> write;
+} spsc_ring_t;
+
+<span class="ty">bool</span> <span class="fn">spsc_push</span>(spsc_ring_t *q, <span class="ty">float</span> value)
+{
+    <span class="kw">const</span> <span class="ty">size_t</span> w = atomic_load_explicit(&amp;q-&gt;write, memory_order_relaxed);
+    <span class="kw">const</span> <span class="ty">size_t</span> next = (w + <span class="num">1</span>) &amp; q-&gt;mask;
+    <span class="kw">const</span> <span class="ty">size_t</span> r = atomic_load_explicit(&amp;q-&gt;read, memory_order_acquire);
+
+    <span class="kw">if</span> (next == r)
+        <span class="kw">return false</span>;
+
+    q-&gt;data[w] = value;
+    atomic_store_explicit(&amp;q-&gt;write, next, memory_order_release);
+    <span class="kw">return true</span>;
+}
+
+<span class="ty">bool</span> <span class="fn">spsc_pop</span>(spsc_ring_t *q, <span class="ty">float</span> *out)
+{
+    <span class="kw">const</span> <span class="ty">size_t</span> r = atomic_load_explicit(&amp;q-&gt;read, memory_order_relaxed);
+    <span class="kw">const</span> <span class="ty">size_t</span> w = atomic_load_explicit(&amp;q-&gt;write, memory_order_acquire);
+
+    <span class="kw">if</span> (r == w || out == NULL)
+        <span class="kw">return false</span>;
+
+    *out = q-&gt;data[r];
+    atomic_store_explicit(&amp;q-&gt;read, (r + <span class="num">1</span>) &amp; q-&gt;mask,
+                          memory_order_release);
+    <span class="kw">return true</span>;
+}</code></pre>
+  <div class="grid"><div class="card span-6"><h3>Producer ordering</h3><p>Write payload, then <strong>release-store</strong> the write cursor. The consumer’s acquire-load of that cursor ensures it sees the initialized payload before reading it.</p></div><div class="card span-6"><h3>Consumer ordering</h3><p>Read payload, then <strong>release-store</strong> the read cursor. The producer’s acquire-load prevents it from reusing that slot before the consumer has finished.</p></div></div>
+  <h3>Further SPSC tuning</h3><ul><li>Cache the other side’s cursor locally and refresh only when an empty/full check would otherwise fail.</li><li>Batch cursor publication when latency policy permits.</li><li>Measure cache-line contention; consider separating cursor storage to reduce false sharing.</li><li>Check whether lock-free atomics are required and available on the target.</li><li>For ISR/main communication, follow the architecture and compiler’s documented synchronization rules; C atomics may or may not map to your environment’s interrupt model as intended.</li></ul>
+  <div class="exercise" data-ex="9"><div class="exercise-head"><div><h3>Exercise 9 · Explain the happens-before path</h3><p>Annotate the SPSC code with the exact publication sequence.</p></div><span class="difficulty">Concurrency</span></div><ol><li>Circle the payload write.</li><li>Mark the producer release-store.</li><li>Mark the consumer acquire-load that observes it.</li><li>Circle the payload read now protected by that synchronization.</li></ol><details><summary>Why relaxed for the local cursor?</summary><div>Each side is the only writer of its own cursor. It needs atomicity but does not need that load to acquire data published by the other side. The cross-owner cursor load carries acquire semantics.</div></details><label class="task-check"><input type="checkbox"> I can explain each memory order without saying “atomics are magic.”</label></div>
+  <div class="exercise" data-ex="10"><div class="exercise-head"><div><h3>Exercise 10 · Threaded stress test</h3><p>Producer emits integers 0…N−1; consumer verifies exact sequence.</p></div><span class="difficulty">Concurrency</span></div><p>Use one producer and one consumer thread. Retry on full/empty, count retries, verify every value, and run under ThreadSanitizer where supported. Then intentionally replace atomics with plain variables and observe that “seems to work” is not proof.</p><label class="task-check"><input type="checkbox"> The SPSC test preserves all values and order.</label></div>
+</section>
+
+<section class="chapter" id="realtime">
+  <div class="chapter-head"><div class="chapter-num">08</div><div><h2>Apply it to DSP & real-time code</h2><p class="chapter-lead">Audio rings connect stages with different timing. Their capacity, overflow policy, and block behavior become part of system latency and failure semantics.</p></div></div>
+  <div class="grid"><div class="card span-4"><div class="metric">Capacity</div><p><code>ceil(rate × seconds)</code>, then round for implementation constraints and add safety margin.</p></div><div class="card span-4"><div class="metric">Latency</div><p><code>queued_samples / sample_rate</code> seconds for a mono sample stream.</p></div><div class="card span-4"><div class="metric">Channels</div><p>Decide whether one element is one sample, one interleaved frame, or a block descriptor.</p></div></div>
+  <div class="callout info"><strong>Example:</strong> At 48 kHz, 480 queued mono samples represent 10 ms. For interleaved stereo, 480 frames are 960 scalar samples but still 10 ms.</div>
+  <h3>Real-time checklist</h3><ul class="checklist"><li>No allocation, locks, file I/O, or logging in the real-time callback.</li><li>Bound every loop and copy.</li><li>Define underrun output: silence, repeat, interpolation, or error signal.</li><li>Define overrun behavior and expose counters.</li><li>Prefer frame-aligned operations for multichannel audio.</li><li>Monitor high-water mark to validate capacity in deployment.</li><li>Do not confuse a transport ring with a delay line: a delay line may intentionally overwrite continuously and use tap offsets.</li></ul>
+  <div class="exercise" data-ex="11"><div class="exercise-head"><div><h3>Exercise 11 · Dimension an audio ring</h3><p>48 kHz stereo, interleaved <code>float</code> frames, target buffering 25 ms, power-of-two physical capacity, reserved-slot model.</p></div><span class="difficulty">DSP</span></div><p>Choose whether each element is a scalar sample or stereo frame. Calculate minimum logical elements, selected physical capacity, usable capacity, bytes, and actual maximum buffering time.</p><details><summary>Solution using one stereo frame per element</summary><div><p>Minimum: <code>48000 × 0.025 = 1200</code> frames. Next power of two: 2048 physical slots; reserved-slot usable capacity: 2047 frames. Each frame is 2 floats = 8 bytes, so storage is 16,384 bytes. Usable time is <code>2047 / 48000 ≈ 42.65 ms</code>. If strict latency matters, a non-power-of-two design or a smaller logical limit within the physical allocation may be preferable.</p></div></details><label class="task-check"><input type="checkbox"> I stated the element unit before calculating.</label></div>
+</section>
+
+<section class="chapter" id="debug">
+  <div class="chapter-head"><div class="chapter-num">09</div><div><h2>Debug by invariant</h2><p class="chapter-lead">When the output looks wrong, capture cursor transitions and test the representation—not just the signal.</p></div></div>
+  <table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Check</th></tr></thead><tbody><tr><td>Fresh ring reports full</td><td>Using <code>w == r</code> as full</td><td>Reserved-slot full is <code>next(w) == r</code>.</td></tr><tr><td>Every push loses old data</td><td>Push updates read cursor</td><td>Enforce cursor ownership.</td></tr><tr><td>Corruption near array end</td><td>Wrap bug or bulk split bug</td><td>Assert every index is less than capacity.</td></tr><tr><td>Mask version skips slots</td><td>Capacity not power of two</td><td>Validate <code>n != 0 &amp;&amp; !(n &amp; (n-1))</code>.</td></tr><tr><td>Rare threaded garbage</td><td>Data race or wrong publication order</td><td>Use atomics and acquire/release; run a race detector.</td></tr><tr><td>Size occasionally impossible</td><td>Snapshot of moving cursors or wrong formula</td><td>Define whether size is exact under concurrency.</td></tr><tr><td>Audio clicks under load</td><td>Underrun/overrun or blocking callback</td><td>Track counters, watermarks, callback time.</td></tr></tbody></table>
+  <div class="exercise" data-ex="12"><div class="exercise-head"><div><h3>Exercise 12 · Repair the broken push</h3><p>Find every defect in this function.</p></div><span class="difficulty">Debugging</span></div>
+  <pre><code><span class="ty">bool</span> <span class="fn">bad_push</span>(ring_t *q, <span class="ty">float</span> x)
+{
+    <span class="kw">if</span> (q-&gt;write == q-&gt;read) <span class="kw">return false</span>;
+    q-&gt;data[q-&gt;write] = x;
+    q-&gt;read = q-&gt;write;
+    q-&gt;write++;
+    q-&gt;write &amp;= q-&gt;capacity - <span class="num">1</span>;
+    <span class="kw">return true</span>;
+}</code></pre>
+  <details><summary>Solution</summary><div><ol><li>No null validation if the contract requires it.</li><li><code>write == read</code> means empty in the reserved-slot model, not full.</li><li>Full must be checked using the wrapped next-write index.</li><li>Push must not update <code>read</code>.</li><li>Mask wrapping requires validated power-of-two capacity.</li><li>Compute <code>next</code> once, check it, write payload, then publish <code>write = next</code>.</li><li>In SPSC code, cursors must be atomic with appropriate ordering; this plain version is only single-threaded/external-lock code.</li></ol></div></details><label class="task-check"><input type="checkbox"> I found the state, ownership, and capacity-assumption defects.</label></div>
+</section>
+
+<section class="chapter" id="capstone">
+  <div class="chapter-head"><div class="chapter-num">10</div><div><h2>Capstone: production-ready audio ring</h2><p class="chapter-lead">Combine design, implementation, verification, and measurement. “Done” means the contract is explainable and the failure modes are observable.</p></div></div>
+  <div class="card accent"><h3>Brief</h3><p>Implement an SPSC C11 ring carrying interleaved audio frames from an input callback to a DSP worker. The physical capacity is a power of two. The producer rejects new frames when full. The API supports single-frame and bulk operations.</p></div>
+  <div class="grid" style="margin-top:1rem"><div class="card span-6"><h3>Required deliverables</h3><ul class="checklist"><li><code>audio_ring.h</code> with documented contract.</li><li><code>audio_ring.c</code> with init, push/pop, bulk read/write, size estimate, reset policy.</li><li>Deterministic unit tests.</li><li>Random model-based test.</li><li>One-producer/one-consumer stress test.</li><li>Benchmark report for scalar vs batch operations.</li></ul></div><div class="card span-6"><h3>Acceptance criteria</h3><ul class="checklist"><li>FIFO order across repeated wrap.</li><li>No out-of-bounds access under sanitizers.</li><li>No data race in the intended SPSC test.</li><li>Invalid capacities rejected.</li><li>Overflow and underflow counters observable.</li><li>No allocation or blocking after init.</li></ul></div></div>
+  <h3>Suggested milestones</h3><div class="roadmap"><div><b>M1</b>Contract + baseline</div><div><b>M2</b>Boundary tests</div><div><b>M3</b>Power-of-two</div><div><b>M4</b>Bulk + SPSC</div><div><b>M5</b>Profile + review</div></div>
+  <details><summary>Code-review rubric</summary><div><table><thead><tr><th>Area</th><th>Questions</th></tr></thead><tbody><tr><td>Contract</td><td>Are units, usable capacity, overflow policy, and concurrency scope explicit?</td></tr><tr><td>Invariants</td><td>Can every full/empty/size expression be derived from the chosen model?</td></tr><tr><td>Publication</td><td>Is payload initialized before write cursor publication and consumed before slot release?</td></tr><tr><td>Tests</td><td>Do tests force wrap, full, empty, random interleaving, and long-running counter behavior?</td></tr><tr><td>Performance</td><td>Were optimizations measured on the target workload and compiler configuration?</td></tr></tbody></table></div></details>
+</section>
+
+<section class="chapter" id="reference">
+  <div class="chapter-head"><div class="chapter-num">↻</div><div><h2>Reference card</h2><p class="chapter-lead">The formulas and review questions worth keeping beside your editor.</p></div></div>
+  <div class="grid"><div class="card span-6"><h3>Reserved-slot formulas</h3><pre><code>empty     = (write == read)
+next      = wrap(write + 1)
+full      = (next == read)
+usable    = capacity - 1
+
+if write &gt;= read:
+    size = write - read
+else:
+    size = capacity - read + write
+
+free = usable - size</code></pre></div><div class="card span-6"><h3>Power-of-two formulas</h3><pre><code>is_pow2(n) = n != 0 &amp;&amp; (n &amp; (n - 1)) == 0
+mask       = capacity - 1
+wrap(i)    = i &amp; mask
+next(i)    = (i + 1) &amp; mask</code></pre></div></div>
+  <h3>Design review in 10 questions</h3><ol><li>What is one element?</li><li>Who owns storage?</li><li>What are physical and usable capacities?</li><li>How are empty and full represented?</li><li>What happens on overflow and underflow?</li><li>Who may call each operation?</li><li>Which side owns each cursor?</li><li>Are cursor publication and payload access correctly ordered?</li><li>Which tests force every boundary and wrap?</li><li>Which measured bottleneck justifies each optimization?</li></ol>
+  <div class="callout info"><strong>Completion rule:</strong> You are “hero level” when you can derive the implementation from the contract, explain every memory-order edge, and prove behavior with a model-based test—not when the code merely works in one demo.</div>
+  <h3>Further reading</h3>
+  <ul class="sources"><li><a href="https://www.kernel.org/doc/html/latest/core-api/circular-buffers.html">Linux kernel documentation: Circular Buffers</a> — power-of-two arithmetic and producer/consumer memory barriers.</li><li><a href="https://en.cppreference.com/w/c/atomic/memory_order">cppreference: C <code>memory_order</code></a> — acquire, release, relaxed, and sequentially consistent ordering.</li><li><a href="https://embeddedartistry.com/blog/2017/05/17/creating-a-circular-buffer-in-c-and-c/">Embedded Artistry: Creating a Circular Buffer in C and C++</a> — API and full/empty design alternatives.</li></ul>
+</section>
+</div>
+</main>
+<footer><strong>Circular Buffers: Zero to Hero</strong><p>A self-contained learning workbook. Examples target C11. Adapt synchronization, alignment, and timing assumptions to the compiler, architecture, OS, and real-time environment you actually deploy.</p></footer>
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+  // Reading progress
+  const progressBar = $('#progressBar');
+  const updateScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    progressBar.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+  };
+  addEventListener('scroll', updateScroll, {passive:true}); updateScroll();
+
+  // Navigation state
+  const links = $$('nav a');
+  const sections = links.map(a => $(a.getAttribute('href'))).filter(Boolean);
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+      }
+    });
+  }, {rootMargin:'-20% 0px -70% 0px'});
+  sections.forEach(s => observer.observe(s));
+
+  // Copy code
+  $$('.copy').forEach(btn => btn.addEventListener('click', async () => {
+    const text = btn.parentElement.querySelector('code').innerText;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+    catch (_) { btn.textContent = 'Select + copy'; }
+    setTimeout(() => btn.textContent = 'Copy', 1200);
+  }));
+
+  // Exercise progress persisted locally
+  const checks = $$('.task-check input');
+  const key = 'circular-buffer-workbook-progress-v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (_) {}
+  checks.forEach((box, i) => {
+    box.checked = !!saved[i];
+    box.addEventListener('change', () => { saved[i] = box.checked; localStorage.setItem(key, JSON.stringify(saved)); updateDone(); });
+  });
+  function updateDone(){
+    const done = checks.filter(c => c.checked).length;
+    $('#doneText').textContent = `${done} of ${checks.length} exercises complete`;
+    $('#doneBar').style.width = (done / checks.length * 100) + '%';
+  }
+  updateDone();
+  $('#resetProgress').addEventListener('click', () => {
+    if (confirm('Reset all exercise progress?')) { saved = {}; localStorage.removeItem(key); checks.forEach(c => c.checked=false); updateDone(); }
+  });
+  $('#printBtn').addEventListener('click', () => print());
+
+  // Quizzes
+  $$('.quiz').forEach(q => q.querySelector('button').addEventListener('click', () => {
+    const picked = q.querySelector('input:checked'); const out = q.querySelector('.feedback');
+    if (!picked) { out.textContent = 'Choose an answer.'; out.className='feedback no'; return; }
+    const ok = picked.value === q.dataset.answer;
+    out.textContent = ok ? 'Correct.' : 'Try again.'; out.className = 'feedback ' + (ok ? 'ok' : 'no');
+  }));
+
+  // Ring simulator: reserved-slot capacity 8
+  let w=0, r=0, values=Array(8).fill(null), serial=1;
+  const slots = $$('#ring .slot');
+  const next = i => (i + 1) & 7;
+  function render(message=''){
+    slots.forEach((slot,i) => {
+      slot.textContent = values[i] ?? i;
+      slot.classList.toggle('used', values[i] !== null);
+      slot.classList.toggle('read', i === r && r !== w);
+    });
+    const size = w >= r ? w-r : 8-r+w;
+    $('#simState').textContent = `r=${r}  w=${w}  size=${size}  free=${7-size}`;
+    if(message) $('#simMessage').textContent = message;
+  }
+  $('#pushSim').addEventListener('click', () => {
+    const n=next(w); if(n===r){render('Push rejected: next(w) == r, so the ring is full.');return;}
+    values[w]=serial++; w=n; render('Push succeeded: payload was written, then w advanced.');
+  });
+  $('#popSim').addEventListener('click', () => {
+    if(r===w){render('Pop rejected: w == r, so the ring is empty.');return;}
+    const value=values[r]; values[r]=null; r=next(r); render(`Popped ${value}; r advanced.`);
+  });
+  $('#resetSim').addEventListener('click', () => {w=0;r=0;serial=1;values.fill(null);render('Reset: w == r, so the ring is empty.');});
+  render();
+
+  // Mobile nav
+  $('#mobileNav').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+  links.forEach(a => a.addEventListener('click', () => $('#sidebar').classList.remove('open')));
+})();
+</script>
+</body>
+</html>

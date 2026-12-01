@@ -1,0 +1,116 @@
+#include <stdio.h>
+#include "CircularBuffers.h"
+
+#define OVERRIDE_OLDEST_POLICY
+
+/* un-exposed functions */
+
+static inline uint32_t is_power_of_two(uint32_t n) {
+    return (n != 0) && ((n & (n - 1)) == 0);
+};
+
+static inline uint32_t next_idx_power_of_two(circular_buffer_t* circular_buffer, uint32_t idx) {
+    return (idx + 1) & (circular_buffer->capacity - 1);
+};
+
+static uint32_t next_index(circular_buffer_t* circular_buffer, uint32_t idx) {
+    
+    if(!(circular_buffer)) return 0;
+
+    if(is_power_of_two(circular_buffer->capacity)) {
+        return next_idx_power_of_two(circular_buffer, idx);
+    };
+
+    return ( ((idx + 1) == circular_buffer->capacity) ? 0 : (idx + 1) );
+};
+
+circular_buffer_t* circular_buffer_init(uint32_t capacity_) {
+    
+    circular_buffer_t* new = (circular_buffer_t*)malloc(sizeof(circular_buffer_t));
+    if(!(new)) return NULL;
+
+    if(capacity_ == 0) {
+        free(new);
+        return NULL;
+    };
+
+    new->capacity = capacity_;
+    new->data = (float*)malloc(sizeof(float) * capacity_);
+    if(!(new->data)) {
+        free(new);
+        return NULL;
+    };
+
+    new->head = 0;
+    new->tail = 0;
+    return new;
+};
+
+uint32_t circular_buffer_push(circular_buffer_t* circular_buffer, float sample) {
+    
+    if(!(circular_buffer)) return 1;
+    if(!(circular_buffer->data)) return 1;
+
+#ifndef OVERRIDE_OLDEST_POLICY
+    if(!(circular_buffer_is_full(circular_buffer))) {
+        circular_buffer->data[circular_buffer->head] = sample;
+        circular_buffer->head = next_index(circular_buffer, circular_buffer->head);
+        return 0;
+    }
+    
+    return 1;
+
+#else
+    if(circular_buffer_is_full(circular_buffer)) {
+        circular_buffer->tail = next_index(circular_buffer, circular_buffer->tail);
+    };    
+    circular_buffer->data[circular_buffer->head] = sample;
+    circular_buffer->head = next_index(circular_buffer, circular_buffer->head);
+    return 0;
+#endif 
+};
+
+uint32_t circular_buffer_pop(circular_buffer_t* circular_buffer, float* sample) {
+    if(!(circular_buffer) || !(circular_buffer->data)) return 1;
+    if(circular_buffer_is_empty(circular_buffer)) return 1;
+
+    *sample = circular_buffer->data[circular_buffer->tail];
+    circular_buffer->tail = next_index(circular_buffer, circular_buffer->tail);
+    return 0;
+};
+
+uint32_t circular_buffer_is_full(circular_buffer_t* circular_buffer) {
+    if(!(circular_buffer)) return 1;
+    return (next_index(circular_buffer, circular_buffer->head) == (circular_buffer->tail));
+};
+
+uint32_t circular_buffer_is_empty(circular_buffer_t* circular_buffer) {
+    return (circular_buffer->head == circular_buffer->tail);
+};
+
+uint32_t circular_buffer_size(circular_buffer_t* circular_buffer) {
+    
+    if(!(circular_buffer)) return 0;
+
+    if(circular_buffer->head >= circular_buffer->tail) {
+        return (circular_buffer->head - circular_buffer->tail);
+    }
+    return (circular_buffer->capacity - circular_buffer->tail + circular_buffer->head);
+
+};
+
+uint32_t circular_buffer_free(circular_buffer_t* circular_buffer) {
+    if(!(circular_buffer)) return 0;
+
+    return circular_buffer->capacity  - 1 - circular_buffer_size(circular_buffer);
+};
+
+void ring_peek(circular_buffer_t *q, uint32_t offset, float *out) {
+    
+    if(!(q) || !(q->data) || !(out)) return;
+
+    if(offset >= circular_buffer_size(q)) return;
+
+    uint32_t idx = (q->tail + offset) < q->capacity ? (q->tail + offset) : (q->tail + offset - q->capacity);
+    *out = q->data[idx];
+};
