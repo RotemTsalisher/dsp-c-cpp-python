@@ -2,6 +2,7 @@
 #include "CircularBuffers.h"
 
 #define OVERRIDE_OLDEST_POLICY
+#define CAPACITY_AD_POWER_OF_TWO
 
 /* un-exposed functions */
 
@@ -113,4 +114,24 @@ void ring_peek(circular_buffer_t *q, uint32_t offset, float *out) {
 
     uint32_t idx = (q->tail + offset) < q->capacity ? (q->tail + offset) : (q->tail + offset - q->capacity);
     *out = q->data[idx];
+};
+
+uint32_t ring_write(circular_buffer_t *q, const float* src, uint32_t count) {
+
+    if(!(q) || !(q->data) || !(src)) return 0;
+
+    if(count == 0) return 0;
+
+    uint32_t n = count < circular_buffer_free(q) ? count : circular_buffer_free(q);
+    uint32_t first = n;
+    uint32_t to_end = q->capacity - q->head;
+
+    if(first > to_end) {
+        first = to_end;
+    };
+
+    memcpy(&q->data[q->head], src, first * sizeof(float));
+    memcpy(&q->data[0], &src[first], (n - first) * sizeof(float));
+    q->head = (q->head + n) % q->capacity;
+    return n;
 };

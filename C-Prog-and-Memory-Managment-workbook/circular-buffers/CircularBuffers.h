@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 struct CircularBuffer {
     float *data;
@@ -22,4 +23,5 @@ uint32_t circular_buffer_is_empty(circular_buffer_t* circular_buffer);
 uint32_t circular_buffer_size(circular_buffer_t* circular_buffer);
 uint32_t circular_buffer_free(circular_buffer_t* circular_buffer);
 void ring_peek(circular_buffer_t *q, uint32_t offset, float* out);
+uint32_t ring_write(circular_buffer_t *q, const float* src, uint32_t count);
 #endif

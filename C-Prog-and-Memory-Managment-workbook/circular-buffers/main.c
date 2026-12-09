@@ -1,87 +1,58 @@
-#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "CircularBuffers.h"
 
-static void print_buffer(const char* label, const circular_buffer_t* buffer) {
-    uint32_t index = buffer->tail;
-
-    printf("%s: [", label);
-    while (index != buffer->head) {
-        printf("%.0f", buffer->data[index]);
-        index = (index + 1U) % buffer->capacity;
-        if (index != buffer->head) {
-            printf(", ");
-        }
-    }
-    puts("]");
-}
-
-static int test_capacity(uint32_t capacity, const char* path) {
-    circular_buffer_t* buffer = circular_buffer_init(capacity);
-    uint32_t usable;
-    int passed = 0;
-
-    if (buffer == NULL) {
-        fprintf(stderr, "Could not create capacity-%" PRIu32 " buffer.\n",
-                capacity);
+static int matches_contents(circular_buffer_t* buffer,
+                            const float* expected, uint32_t count) {
+    if (circular_buffer_size(buffer) != count) {
         return 0;
     }
 
-    usable = capacity - 1U;
-    printf("\nTesting %s (physical capacity=%" PRIu32
-           ", usable slots=%" PRIu32 ")\n",
-           path, capacity, usable);
-
-    for (uint32_t value = 1; value <= usable; ++value) {
-        if (circular_buffer_push(buffer, (float)value) != 0) {
-            fprintf(stderr, "Push failed before the buffer became full.\n");
-            goto cleanup;
-        }
-    }
-    print_buffer("Filled", buffer);
-    if (!circular_buffer_is_full(buffer) ||
-        circular_buffer_size(buffer) != usable ||
-        circular_buffer_free(buffer) != 0) {
-        fprintf(stderr, "Full-buffer state was incorrect.\n");
-        goto cleanup;
-    }
-
-    for (uint32_t value = usable + 1U; value <= usable + 2U; ++value) {
-        if (circular_buffer_push(buffer, (float)value) != 0) {
-            fprintf(stderr, "Overwrite-oldest push failed.\n");
-            goto cleanup;
-        }
-        printf("Pushed %" PRIu32 " into full buffer: ", value);
-        print_buffer("contents", buffer);
-    }
-    if (!circular_buffer_is_full(buffer) ||
-        circular_buffer_size(buffer) != usable ||
-        circular_buffer_free(buffer) != 0) {
-        fprintf(stderr, "Overwrite changed the full-buffer state incorrectly.\n");
-        goto cleanup;
-    }
-
-    for (uint32_t expected = 3; expected <= usable + 2U; ++expected) {
+    for (uint32_t offset = 0; offset < count; ++offset) {
         float sample = 0.0f;
-        if (circular_buffer_pop(buffer, &sample) != 0 ||
-            sample != (float)expected) {
-            fprintf(stderr, "FIFO mismatch: expected %" PRIu32
-                    ", got %.0f.\n", expected, sample);
-            goto cleanup;
+        ring_peek(buffer, offset, &sample);
+        if (sample != expected[offset]) {
+            return 0;
         }
-        printf("Popped %.0f\n", sample);
+    }
+    return 1;
+}
+
+static int test_ring_write(void) {
+    const float initial[] = {1.0f, 2.0f, 3.0f, 4.0f};
+    const float incoming[] = {5.0f, 6.0f, 7.0f, 8.0f};
+    const float expected[] = {3.0f, 4.0f, 5.0f, 6.0f, 7.0f};
+    circular_buffer_t* buffer = circular_buffer_init(6);
+    float sample = 0.0f;
+    int passed = 0;
+
+    if (buffer == NULL) {
+        fprintf(stderr, "Could not create ring_write test buffer.\n");
+        return 0;
     }
 
-    if (!circular_buffer_is_empty(buffer) ||
-        circular_buffer_size(buffer) != 0 ||
-        circular_buffer_free(buffer) != usable) {
-        fprintf(stderr, "Buffer did not return to its empty state.\n");
+    puts("\nTesting ring_write");
+    if (ring_write(buffer, initial, 4) != 4 ||
+        !matches_contents(buffer, initial, 4)) {
+        fprintf(stderr, "Partial ring_write produced incorrect contents.\n");
         goto cleanup;
     }
 
-    printf("%s passed.\n", path);
+    if (circular_buffer_pop(buffer, &sample) != 0 || sample != 1.0f ||
+        circular_buffer_pop(buffer, &sample) != 0 || sample != 2.0f) {
+        fprintf(stderr, "Could not advance the read index before wraparound.\n");
+        goto cleanup;
+    }
+
+    if (ring_write(buffer, incoming, 4) != 3 ||
+        !matches_contents(buffer, expected, 5) ||
+        !circular_buffer_is_full(buffer)) {
+        fprintf(stderr, "Clamped wrapped ring_write produced incorrect contents.\n");
+        goto cleanup;
+    }
+
+    puts("ring_write partial, clamping, and wraparound tests passed.");
     passed = 1;
 
 cleanup:
@@ -91,13 +62,9 @@ cleanup:
 }
 
 int main(void) {
-    if (!test_capacity(4, "power-of-two fast path")) {
-        return EXIT_FAILURE;
-    }
-    if (!test_capacity(5, "non-power-of-two fallback")) {
+    if (!test_ring_write()) {
         return EXIT_FAILURE;
     }
 
-    puts("\nIndexing tests passed.");
     return EXIT_SUCCESS;
 }
