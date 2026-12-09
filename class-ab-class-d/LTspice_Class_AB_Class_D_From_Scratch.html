@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LTspice: Class AB and Class D from Scratch</title>
+<style>:root{font-family:system-ui,Arial,sans-serif;color-scheme:light dark}body{max-width:1050px;margin:auto;padding:24px;line-height:1.55}header{background:#123c63;color:white;padding:24px;border-radius:14px}header p{color:#e5f0fb}nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}nav a,button{border:1px solid #4b7ba3;border-radius:8px;padding:7px 12px;cursor:pointer}section{border:1px solid #9ca3af66;padding:20px;margin:18px 0;border-radius:12px}h2{color:#287bb5}pre{overflow:auto;background:#182330;color:#f3f7fa;padding:15px;border-radius:8px}details{padding:10px;border-left:3px solid #3987bd}small{opacity:.8}.badge{background:#dbedf9;color:#163e5e;padding:3px 8px;border-radius:10px}input[type=checkbox]{transform:scale(1.2)}@media(prefers-color-scheme:dark){h2{color:#8ccaff}.badge{background:#17384d;color:#d4ebfa}}</style>
+</head><body><header><h1>LTspice: Class AB & Class D From Scratch</h1><p>First-year EE course · 13 guided labs · worked examples · exercises with revealable solutions · simulation netlists</p><p>Learning path: circuits → devices → Class AB → PWM → Class D → complete architectures.</p></header><p><strong>How to use:</strong> Complete each lab in order. Recreate the circuit in LTspice, predict behavior, simulate, then reveal the answer. The complete-amplifier chapters are guided design specifications, not validated production schematics. Start simulations before building any power hardware.</p><nav>
+<a href="#m01">01</a>
+<a href="#m02">02</a>
+<a href="#m03">03</a>
+<a href="#m04">04</a>
+<a href="#m05">05</a>
+<a href="#m06">06</a>
+<a href="#m07">07</a>
+<a href="#m08">08</a>
+<a href="#m09">09</a>
+<a href="#m10">10</a>
+<a href="#m11">11</a>
+<a href="#m12">12</a>
+<a href="#m13">13</a>
+</nav>
+<section id="m01"><h2>Lab 01: Electricity essentials</h2><p>Voltage, current, resistance, power, and the ground reference.</p><ol>
+<li><strong>Ohm’s law:</strong> With 5 V across 1 kΩ, current is 5 mA. Power is 25 mW.</li>
+<li><strong>KCL:</strong> Current entering a node equals current leaving it.</li>
+<li><strong>Load power:</strong> For a sine wave, P = Vrms²/R.</li>
+</ol><p><strong>Exercise:</strong> A 2 V RMS signal drives 8 Ω. Calculate current and power.</p><details><summary>Reveal worked answer</summary><p>I = 0.25 A RMS; P = 0.5 W.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m02"><h2>Lab 02: First LTspice simulation</h2><p>Draw a source, resistor, and ground; run transient analysis.</p><ol>
+<li><strong>New schematic:</strong> File → New Schematic. Place voltage source V1, resistor R1 and ground.</li>
+<li><strong>Set values:</strong> Set V1 to SINE(0 1 1000), R1 to 1k.</li>
+<li><strong>Simulate:</strong> Add .tran 10m, Run, and click the node to plot voltage.</li>
+</ol><p><strong>Exercise:</strong> Change frequency to 2 kHz. How many cycles appear in 10 ms?</p><details><summary>Reveal worked answer</summary><p>20 cycles.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m03"><h2>Lab 03: Capacitors and filters</h2><p>Use an RC network to see the difference between signal frequency and switching frequency.</p><ol>
+<li><strong>Low-pass cutoff:</strong> fc = 1/(2πRC).</li>
+<li><strong>Example:</strong> R = 1 kΩ, C = 10 nF gives fc ≈ 15.9 kHz.</li>
+<li><strong>Measure:</strong> Use .ac dec 100 10 10Meg and inspect the output magnitude.</li>
+</ol><p><strong>Exercise:</strong> Choose C for fc ≈ 20 kHz with R = 1 kΩ.</p><details><summary>Reveal worked answer</summary><p>C ≈ 7.96 nF; choose a standard value and recalculate.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m04"><h2>Lab 04: Transistor as a switch</h2><p>See why Class-D switches dissipate less power than linear transistors.</p><ol>
+<li><strong>MOSFET states:</strong> OFF blocks current; ON has low RDS(on).</li>
+<li><strong>Conduction loss:</strong> P ≈ Irms² RDS(on) while ON.</li>
+<li><strong>Transition loss:</strong> During transitions both voltage and current may be nonzero.</li>
+</ol><p><strong>Exercise:</strong> A MOSFET carries 1 A RMS with 0.1 Ω ON resistance. Estimate conduction loss.</p><details><summary>Reveal worked answer</summary><p>0.1 W.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m05"><h2>Lab 05: Transistor as an analog device</h2><p>Introduce BJT VBE, current gain, emitter followers and bias.</p><ol>
+<li><strong>BJT:</strong> An NPN emitter follower approximately tracks base voltage minus VBE.</li>
+<li><strong>Bias:</strong> A transistor must be biased before it conducts.</li>
+<li><strong>Thermal caution:</strong> VBE changes with temperature; emitter resistors improve stability.</li>
+</ol><p><strong>Exercise:</strong> Why does an unbiased complementary emitter follower distort near zero?</p><details><summary>Reveal worked answer</summary><p>Each transistor needs a base-emitter voltage before conducting; a dead zone appears around zero.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m06"><h2>Lab 06: Class B push-pull stage</h2><p>Build complementary emitter followers and observe crossover distortion.</p><ol>
+<li><strong>Rails:</strong> Start with ±12 V supplies and an 8 Ω load.</li>
+<li><strong>Devices:</strong> Use a complementary NPN/PNP pair with emitters joined through 0.22 Ω resistors.</li>
+<li><strong>Input:</strong> Drive both bases with a 1 kHz low-amplitude sine for the introductory simulation.</li>
+</ol><p><strong>Exercise:</strong> Simulate at 0.2 V peak and at 4 V peak. Compare the zero crossings.</p><details><summary>Reveal worked answer</summary><p>Crossover distortion is proportionally more obvious for small signals.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m07"><h2>Lab 07: Class AB bias from scratch</h2><p>Reduce crossover distortion with a controlled quiescent current.</p><ol>
+<li><strong>Bias spreader:</strong> Insert an adjustable VBE multiplier between output transistor bases.</li>
+<li><strong>Set idle current:</strong> Measure the voltage across each 0.22 Ω emitter resistor: Iq ≈ V/R.</li>
+<li><strong>Start low:</strong> Increase bias gradually in simulation; examine idle dissipation and temperature sensitivity.</li>
+</ol><p><strong>Exercise:</strong> If the measured emitter resistor voltage is 11 mV across 0.22 Ω, what is idle current?</p><details><summary>Reveal worked answer</summary><p>50 mA.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m08"><h2>Lab 08: Complete Class AB amplifier</h2><p>Add voltage gain, feedback, output-stage bias, load and stability checks.</p><ol>
+<li><strong>Architecture:</strong> Input differential stage → voltage-amplification stage → VBE multiplier → complementary output followers.</li>
+<li><strong>Feedback:</strong> Use a resistive divider from output to the inverting input to set closed-loop gain.</li>
+<li><strong>Validation:</strong> Check DC offset, clipping, THD, output power, idle current, thermal sensitivity and capacitive-load stability.</li>
+</ol><p><strong>Exercise:</strong> For closed-loop non-inverting gain 11, choose Rg = 1 kΩ. Find Rf.</p><details><summary>Reveal worked answer</summary><p>Rf = 10 kΩ. Verify that your chosen amplifier topology supports the desired gain.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m09"><h2>Lab 09: PWM fundamentals</h2><p>Understand the switching period and duty cycle with a comparator.</p><ol>
+<li><strong>Clock:</strong> A 100 kHz triangle has a 10 µs period.</li>
+<li><strong>Duty cycle:</strong> D = ton/T; 20% means 2 µs high in each 10 µs period.</li>
+<li><strong>Modulation:</strong> Compare a slowly varying audio reference to the triangle carrier.</li>
+</ol><p><strong>Exercise:</strong> For 200 kHz switching and 35% duty cycle, calculate on-time.</p><details><summary>Reveal worked answer</summary><p>T = 5 µs; ton = 1.75 µs.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m10"><h2>Lab 10: Class D half bridge</h2><p>Drive a load with complementary high/low switches, and examine switching losses.</p><ol>
+<li><strong>Bridge:</strong> A half bridge switches a node between 0 and VDD.</li>
+<li><strong>Dead time:</strong> Prevent high-side and low-side devices conducting simultaneously.</li>
+<li><strong>Filter:</strong> Use an LC low-pass or an appropriately engineered load network to recover audio.</li>
+</ol><p><strong>Exercise:</strong> What happens if both MOSFETs turn ON simultaneously?</p><details><summary>Reveal worked answer</summary><p>Shoot-through current can damage the power stage.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m11"><h2>Lab 11: Class D full bridge</h2><p>Build two switching legs and drive the load differentially.</p><ol>
+<li><strong>BTL:</strong> Speaker is between OUT+ and OUT−, neither terminal is ground.</li>
+<li><strong>Differential voltage:</strong> Vload = Vout+ − Vout−.</li>
+<li><strong>Output conditioning:</strong> For measurement interfaces, filter and attenuate safely; never connect an active BTL output to ground.</li>
+</ol><p><strong>Exercise:</strong> Why is grounding OUT− unsafe?</p><details><summary>Reveal worked answer</summary><p>OUT− is actively driven, so grounding it can short an output stage.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m12"><h2>Lab 12: Complete Class D design project</h2><p>Combine oscillator/modulator, gate drive, H-bridge, LC filter, feedback and protections.</p><ol>
+<li><strong>Specifications:</strong> Choose supply, target power, load, frequency and distortion goals.</li>
+<li><strong>Blocks:</strong> Audio input → PWM modulator → dead-time gate drivers → MOSFET H-bridge → LC filter → load.</li>
+<li><strong>Protection:</strong> Model current limit, undervoltage, overtemperature and startup/shutdown.</li>
+<li><strong>Tests:</strong> Run startup, transient, FFT, efficiency and load-step checks.</li>
+</ol><p><strong>Exercise:</strong> With 12 V RMS across 8 Ω, what output power is required?</p><details><summary>Reveal worked answer</summary><p>18 W. Verify supply and device ratings before a physical build.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section id="m13"><h2>Lab 13: Capstone comparison</h2><p>Evaluate the same 1 kHz tone on both architectures.</p><ol>
+<li><strong>Class AB:</strong> Measure quiescent power, waveform, clipping and THD.</li>
+<li><strong>Class D:</strong> Measure PWM carrier, filtered output, ripple, losses and efficiency.</li>
+<li><strong>Compare:</strong> Explain where each architecture loses energy and why.</li>
+</ol><p><strong>Exercise:</strong> Which topology tends to be more efficient at substantial output power and why?</p><details><summary>Reveal worked answer</summary><p>Class D, because switches spend most of their time in low-loss ON/OFF states; actual efficiency depends on implementation.</p></details><p><label><input type="checkbox"> I simulated, checked, and understood this lab</label></p></section>
+<section><h2>Copy-ready LTspice starter netlists</h2><p>Save each example as a <code>.cir</code> file, open in LTspice, Run, then probe nodes. These are simplified educational models; they are not complete transistor-level amplifier designs.</p>
+<h3>RC low-pass</h3><pre>* RC low-pass: save as rc_filter.cir and open in LTspice
+Vin in 0 SINE(0 1 1k) AC 1
+R1 in out 1k
+C1 out 0 10n
+.tran 0 10m
+.ac dec 100 10 10Meg
+.end</pre>
+<h3>PWM comparator</h3><pre>* Ideal PWM learning model (not a power-stage design)
+.param Fsw=100k
+Btri tri 0 V=2*abs(2*(time*{Fsw}-floor(time*{Fsw}+0.5)))-1
+Baudio audio 0 V=0.7*sin(2*pi*1000*time)
+Bpwm pwm 0 V=if(V(audio)&gt;V(tri),5,0)
+Rload pwm 0 1k
+.tran 0 5m 0 100n
+.end</pre>
+<h3>Ideal Class D with LC</h3><pre>* Idealized switching output; educational model only
+.param Fsw=100k
+Btri tri 0 V=2*abs(2*(time*{Fsw}-floor(time*{Fsw}+0.5)))-1
+Baudio audio 0 V=0.7*sin(2*pi*1000*time)
+Bpwm pwm 0 V=if(V(audio)&gt;V(tri),12,0)
+L1 pwm out 100u
+C1 out 0 1u
+Rload out 0 8
+.tran 0 10m 0 100n
+.end</pre>
+</section><section><h2>Final design review checklist</h2><ul><li>Specify supply rails, load impedance, output RMS power, signal bandwidth, and distortion target.</li><li>Explain every transistor’s role and DC operating point.</li><li>Plot input/output and supply currents; compute power balance and efficiency.</li><li>For Class AB, measure quiescent current, crossover distortion, DC offset and thermal drift.</li><li>For Class D, measure switching frequency, dead time, ripple, EMI-relevant harmonics, and filter response.</li><li>Check startup, clipping, short-circuit behavior, load changes and component voltage/current ratings.</li><li>Keep BTL output terminals isolated from ground and test with differential measurement equipment.</li></ul><p><small>LTspice menus and model availability vary by version. Device models, thermal protection and gate-driver specifics must be verified for a real build.</small></p></section></body></html>
