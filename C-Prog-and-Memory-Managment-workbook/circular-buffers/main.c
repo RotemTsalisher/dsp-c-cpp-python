@@ -3,18 +3,23 @@
 
 #include "CircularBuffers.h"
 
+static int values_match(const float* actual, const float* expected,
+                        uint32_t count) {
+    for (uint32_t i = 0; i < count; ++i) {
+        if (actual[i] != expected[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int read_span_matches(read_span_t span, const float* expected,
                              uint32_t count) {
     if (span.len != count) {
         return 0;
     }
 
-    for (uint32_t i = 0; i < count; ++i) {
-        if (span.ptr[i] != expected[i]) {
-            return 0;
-        }
-    }
-    return 1;
+    return values_match(span.ptr, expected, count);
 }
 
 static void print_values(const float* values, uint32_t count) {
@@ -198,9 +203,123 @@ cleanup:
     return passed;
 }
 
+static int test_ring_read(void) {
+    const float initial_values[] = {10.0f, 20.0f, 30.0f, 40.0f};
+    const float partial_values[] = {10.0f, 20.0f};
+    const float remaining_values[] = {30.0f, 40.0f};
+    const float end_values[] = {50.0f, 60.0f};
+    const float prefix_values[] = {70.0f, 80.0f, 90.0f, 100.0f};
+    const float wrapped_values[] = {101.0f, 102.0f, 103.0f};
+    float dst[8] = {0.0f};
+    circular_buffer_t* buffer = circular_buffer_init(6);
+    int passed = 0;
+
+    if (buffer == NULL) {
+        fprintf(stderr, "Could not create ring_read test buffer.\n");
+        return 0;
+    }
+
+    puts("\n=== Bulk ring_read test (capacity 6) ===");
+    print_ring_state("Initial ring", buffer);
+
+    uint32_t read_count = ring_read(buffer, dst, 3);
+    if (read_count != 0 || !circular_buffer_is_empty(buffer)) {
+        fprintf(stderr, "Reading from an empty ring should return zero.\n");
+        goto cleanup;
+    }
+    printf("ring_read(dst, 3) on empty ring -> %u elements\n", read_count);
+
+    if (ring_write(buffer, initial_values, 4) != 4) {
+        fprintf(stderr, "Could not seed ring_read partial-read test.\n");
+        goto cleanup;
+    }
+    print_ring_state("After writing initial values", buffer);
+
+    read_count = ring_read(buffer, dst, 0);
+    if (read_count != 0 || circular_buffer_size(buffer) != 4) {
+        fprintf(stderr, "A zero-count read should not consume data.\n");
+        goto cleanup;
+    }
+    printf("ring_read(dst, 0) -> %u elements; data remains queued\n",
+           read_count);
+
+    read_count = ring_read(buffer, dst, 2);
+    if (read_count != 2 || !values_match(dst, partial_values, read_count)) {
+        fprintf(stderr, "Partial ring_read returned incorrect data.\n");
+        goto cleanup;
+    }
+    printf("ring_read(dst, 2) -> %u elements ", read_count);
+    print_values(dst, read_count);
+    printf("\n");
+    print_ring_state("After partial read", buffer);
+
+    read_count = ring_read(buffer, dst, 5);
+    if (read_count != 2 ||
+        !values_match(dst, remaining_values, read_count)) {
+        fprintf(stderr, "ring_read did not clamp to available data.\n");
+        goto cleanup;
+    }
+    printf("ring_read(dst, 5) with 2 available -> %u elements ", read_count);
+    print_values(dst, read_count);
+    printf("\n");
+    print_ring_state("After clamped read", buffer);
+
+    if (ring_write(buffer, end_values, 2) != 2) {
+        fprintf(stderr, "Could not seed exact-to-end ring_read test.\n");
+        goto cleanup;
+    }
+    print_ring_state("Data positioned at array end", buffer);
+
+    read_count = ring_read(buffer, dst, 2);
+    if (read_count != 2 || !values_match(dst, end_values, read_count)) {
+        fprintf(stderr, "Read ending exactly at the array boundary failed.\n");
+        goto cleanup;
+    }
+    printf("ring_read(dst, 2) ending at array boundary -> %u elements ",
+           read_count);
+    print_values(dst, read_count);
+    printf("\n");
+    print_ring_state("After boundary read", buffer);
+
+    if (ring_write(buffer, prefix_values, 4) != 4 ||
+        ring_read(buffer, dst, 4) != 4 ||
+        !values_match(dst, prefix_values, 4)) {
+        fprintf(stderr, "Could not position cursors for wrapped read test.\n");
+        goto cleanup;
+    }
+    print_ring_state("Empty ring positioned near array end", buffer);
+
+    if (ring_write(buffer, wrapped_values, 3) != 3) {
+        fprintf(stderr, "Could not seed wrapped ring_read test.\n");
+        goto cleanup;
+    }
+    print_ring_state("After writing values across the end", buffer);
+
+    read_count = ring_read(buffer, dst, 5);
+    if (read_count != 3 ||
+        !values_match(dst, wrapped_values, read_count)) {
+        fprintf(stderr, "Wrapped ring_read returned incorrect data.\n");
+        goto cleanup;
+    }
+    printf("ring_read(dst, 5) across wrap with 3 available -> %u elements ",
+           read_count);
+    print_values(dst, read_count);
+    printf("\n");
+    print_ring_state("After wrapped read", buffer);
+
+    puts("All ring_read tests passed.");
+    passed = 1;
+
+cleanup:
+    free(buffer->data);
+    free(buffer);
+    return passed;
+}
+
 int main(void) {
     if (!test_claim_commit_release(6) ||
-        !test_claim_commit_release(8)) {
+        !test_claim_commit_release(8) ||
+        !test_ring_read()) {
         return EXIT_FAILURE;
     }
 

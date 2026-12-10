@@ -39,5 +39,7 @@ write_span_t ring_claim_write(circular_buffer_t *q);
 void ring_commit_write(circular_buffer_t *q, uint32_t count);
 read_span_t ring_claim_read(const circular_buffer_t *q);
 void ring_release_read(circular_buffer_t *q, uint32_t count);
+uint32_t ring_write(circular_buffer_t *q, const float* src, uint32_t count);
+uint32_t ring_read(circular_buffer_t *q, float* dst, uint32_t count);
 
 #endif

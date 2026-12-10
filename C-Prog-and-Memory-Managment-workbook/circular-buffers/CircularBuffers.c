@@ -136,6 +136,25 @@ uint32_t ring_write(circular_buffer_t *q, const float* src, uint32_t count) {
     return n;
 };
 
+uint32_t ring_read(circular_buffer_t *q, float* dst, uint32_t count) {
+    if(!(q) || !(q->data) || !(dst)) return 0;
+
+    if(count == 0) return 0;
+
+    uint32_t n = (count < circular_buffer_size(q)) ? count : circular_buffer_size(q);
+    uint32_t first = n;
+    uint32_t to_end = (q->tail > q->head) ? (q->capacity - q->tail) : (q->head - q->tail);
+    if(first > to_end) {
+        first = to_end;
+    };
+
+    memcpy(dst, &q->data[q->tail], first * sizeof(float));
+    memcpy(&(dst[first]), &q->data[0], (n - first)*sizeof(float));
+    q->tail = (q->tail + n) % q->capacity;
+
+    return n;
+}
+
 write_span_t ring_claim_write(circular_buffer_t *q) {
 
     if(!(q) || !(q->data)) return (write_span_t){.len = 0, .ptr = NULL};

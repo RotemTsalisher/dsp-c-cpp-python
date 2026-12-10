@@ -1,0 +1,76 @@
+
+=== Claim/commit/release test (capacity 6) ===
+Initial ring: head=0 tail=0 size=0 free=5
+ring_claim_write -> data[0], len=5
+Caller writes [1.0, 2.0, 3.0, 4.0] directly into the claimed span.
+ring_commit_write(4)
+After commit: head=4 tail=0 size=4 free=1
+ring_claim_read -> data[0], len=4, values=[1.0, 2.0, 3.0, 4.0]
+ring_release_read(3)
+After partial release: head=4 tail=3 size=1 free=4
+ring_claim_write -> data[4], len=2 (stops at array end)
+Caller writes [100.0, 101.0] directly into the claimed span.
+ring_commit_write(2)
+After wrapped write commit: head=0 tail=3 size=3 free=2
+ring_claim_read -> data[3], len=3, values=[4.0, 100.0, 101.0]
+ring_release_read(2)
+Next read claim -> data[5], len=1, values=[101.0]
+ring_release_read(1)
+After tail wraps to start: head=0 tail=0 size=0 free=5
+ring_claim_write on empty ring -> data[0], len=5
+Caller fills the ring with [200.0, 201.0, 202.0, 203.0, 204.0].
+ring_commit_write(5)
+After filling ring: head=5 tail=0 size=5 free=0
+ring_claim_write on full ring -> len=0
+ring_claim_read -> data[0], len=5, values=[200.0, 201.0, 202.0, 203.0, 204.0]
+ring_release_read(5)
+Final ring_claim_read -> len=0
+Final ring: head=5 tail=5 size=0 free=5
+All four API functions passed for capacity 6.
+
+=== Claim/commit/release test (capacity 8) ===
+Initial ring: head=0 tail=0 size=0 free=7
+ring_claim_write -> data[0], len=7
+Caller writes [1.0, 2.0, 3.0, 4.0, 5.0, 6.0] directly into the claimed span.
+ring_commit_write(6)
+After commit: head=6 tail=0 size=6 free=1
+ring_claim_read -> data[0], len=6, values=[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+ring_release_read(5)
+After partial release: head=6 tail=5 size=1 free=6
+ring_claim_write -> data[6], len=2 (stops at array end)
+Caller writes [100.0, 101.0] directly into the claimed span.
+ring_commit_write(2)
+After wrapped write commit: head=0 tail=5 size=3 free=4
+ring_claim_read -> data[5], len=3, values=[6.0, 100.0, 101.0]
+ring_release_read(2)
+Next read claim -> data[7], len=1, values=[101.0]
+ring_release_read(1)
+After tail wraps to start: head=0 tail=0 size=0 free=7
+ring_claim_write on empty ring -> data[0], len=7
+Caller fills the ring with [200.0, 201.0, 202.0, 203.0, 204.0, 205.0, 206.0].
+ring_commit_write(7)
+After filling ring: head=7 tail=0 size=7 free=0
+ring_claim_write on full ring -> len=0
+ring_claim_read -> data[0], len=7, values=[200.0, 201.0, 202.0, 203.0, 204.0, 205.0, 206.0]
+ring_release_read(7)
+Final ring_claim_read -> len=0
+Final ring: head=7 tail=7 size=0 free=7
+All four API functions passed for capacity 8.
+
+=== Bulk ring_read test (capacity 6) ===
+Initial ring: head=0 tail=0 size=0 free=5
+ring_read(dst, 3) on empty ring -> 0 elements
+After writing initial values: head=4 tail=0 size=4 free=1
+ring_read(dst, 0) -> 0 elements; data remains queued
+ring_read(dst, 2) -> 2 elements [10.0, 20.0]
+After partial read: head=4 tail=2 size=2 free=3
+ring_read(dst, 5) with 2 available -> 2 elements [30.0, 40.0]
+After clamped read: head=4 tail=4 size=0 free=5
+Data positioned at array end: head=0 tail=4 size=2 free=3
+ring_read(dst, 2) ending at array boundary -> 2 elements [50.0, 60.0]
+After boundary read: head=0 tail=0 size=0 free=5
+Empty ring positioned near array end: head=4 tail=4 size=0 free=5
+After writing values across the end: head=1 tail=4 size=3 free=2
+ring_read(dst, 5) across wrap with 3 available -> 3 elements [101.0, 102.0, 103.0]
+After wrapped read: head=1 tail=1 size=0 free=5
+All ring_read tests passed.
