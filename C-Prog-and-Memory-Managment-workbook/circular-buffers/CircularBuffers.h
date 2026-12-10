@@ -12,7 +12,19 @@ struct CircularBuffer {
     uint32_t capacity;
 };
 
+struct WriteSpan {
+    float *ptr;
+    uint32_t len;
+};
+
+struct ReadSpan {
+    const float *ptr;
+    uint32_t len;
+};
+
 typedef struct CircularBuffer circular_buffer_t;
+typedef struct WriteSpan write_span_t;
+typedef struct ReadSpan read_span_t;
 
 /* exposed */
 circular_buffer_t* circular_buffer_init(uint32_t capacity_);
@@ -23,5 +35,9 @@ uint32_t circular_buffer_is_empty(circular_buffer_t* circular_buffer);
 uint32_t circular_buffer_size(circular_buffer_t* circular_buffer);
 uint32_t circular_buffer_free(circular_buffer_t* circular_buffer);
 void ring_peek(circular_buffer_t *q, uint32_t offset, float* out);
-uint32_t ring_write(circular_buffer_t *q, const float* src, uint32_t count);
+write_span_t ring_claim_write(circular_buffer_t *q);
+void ring_commit_write(circular_buffer_t *q, uint32_t count);
+read_span_t ring_claim_read(const circular_buffer_t *q);
+void ring_release_read(circular_buffer_t *q, uint32_t count);
+
 #endif

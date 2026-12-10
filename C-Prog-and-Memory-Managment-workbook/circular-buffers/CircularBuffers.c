@@ -135,3 +135,49 @@ uint32_t ring_write(circular_buffer_t *q, const float* src, uint32_t count) {
     q->head = (q->head + n) % q->capacity;
     return n;
 };
+
+write_span_t ring_claim_write(circular_buffer_t *q) {
+
+    if(!(q) || !(q->data)) return (write_span_t){.len = 0, .ptr = NULL};
+    write_span_t span = {.len = 0, .ptr = &(q->data[q->head])};
+    uint32_t to_end = q->capacity - q->head;
+    span.len = to_end < circular_buffer_free(q) ? to_end : circular_buffer_free(q);
+
+    return span;
+};
+
+void ring_commit_write(circular_buffer_t *q, uint32_t count) {
+    if(!(q) || !(q->data)) return;
+    if(count == 0) return;
+
+    if(is_power_of_two(q->capacity)) {
+        q->head = (q->head + count) & (q->capacity - 1);
+    }
+    else {
+        q->head = (q->head + count) % q->capacity;
+    };
+}
+
+read_span_t ring_claim_read(const circular_buffer_t *q) {
+    if(!(q) || !(q->data)) return (read_span_t){.len = 0, .ptr = NULL};
+
+    read_span_t span;
+    span.ptr = &(q->data[q->tail]);
+
+    uint32_t to_end = (q->tail > q->head) ? (q->capacity - q->tail) : (q->head - q->tail);
+    span.len = to_end;
+
+    return span;
+};
+
+void ring_release_read(circular_buffer_t *q, uint32_t count) {
+    if(!(q) || !(q->data)) return;
+    if((count == 0)) return;
+
+    if(is_power_of_two(q->capacity)) {
+        q->tail = (q->tail + count) & (q->capacity - 1);
+    }
+    else {
+        q->tail = (q->tail + count) % q->capacity;
+    }
+}
