@@ -50,6 +50,8 @@ Point the assistant to this file **before** creating or extending workbooks for 
 
 - **`exercises-instructions.txt`:** Optional legacy detail for some C++ flows. When the user says to **ignore** it, generate **only** from this file + `course-subjects.txt`.
 - **Exercise text:** **Clear, precise, descriptive** requirements (context + bullet/numbered deliverables).
+- **Teach every API before relying on it:** Never treat an API as given, even if it is common or appears in a code example. At first use, explain what it is, where it comes from, its declaration/signature, each argument, its return value or effects, and its preconditions or failure behavior. Build its use in small steps from concepts already taught. Apply this to APIs used in examples, exercises, test harnesses, and setup—not only APIs that are the exercise's main topic. If an exercise depends on an API taught earlier, explicitly point the learner to that explanation.
+- **Step-by-step code:** When introducing a nontrivial operation or unfamiliar construct, show how to form it incrementally and explain why each step is needed before presenting or asking the learner to reproduce the complete version.
 - **No solution hints in the exercise body:** Do **not** include “Topics: …”, threshold spoilers, algorithm nudges, or partial code answers in the visible instruction. The student should not see how to solve it until they click **Reveal solution**.
 - **Solutions:** Full **C** or **C++** (as appropriate) behind a **button** (toggle hidden block), plus a **short “why”** explaining the relevant course feature.
 
