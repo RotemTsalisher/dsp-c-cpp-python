@@ -287,34 +287,43 @@ read_span_t  <span class="fn">ring_claim_read</span>(<span class="kw">const</spa
 <section class="chapter" id="concurrency">
   <div class="chapter-head"><div class="chapter-num">07</div><div><h2>Graduate to SPSC</h2><p class="chapter-lead">Single-producer/single-consumer is a special and powerful case: only the producer writes the write cursor; only the consumer writes the read cursor. C11 atomics establish visibility and prevent data races.</p></div></div>
   <div class="callout warn"><strong>Scope:</strong> This design is SPSC only. It is not safe for two producers or two consumers. <code>volatile</code> alone is not a substitute for atomics or the required platform primitives.</div>
-  <h3>First, learn every new API</h3>
-  <p>Nothing in the code below is assumed knowledge. An API is a named operation or service supplied by C or a library. Before using one, identify its declaration, arguments, result or effect, and preconditions.</p>
-  <table><thead><tr><th>Name</th><th>What it means</th><th>How to read its use here</th></tr></thead><tbody>
-    <tr><td><code>&lt;stdatomic.h&gt;</code></td><td>C11 declarations for atomic types and operations. It supplies the atomic operations and <code>memory_order_*</code> values below.</td><td>Include it before declaring or using C11 atomics.</td></tr>
-    <tr><td><code>&lt;stdbool.h&gt;</code>, <code>&lt;stddef.h&gt;</code></td><td>Standard headers that define <code>bool</code>, <code>true</code>, <code>false</code>, and <code>size_t</code>, respectively.</td><td>The operation return type is <code>bool</code>; cursor indexes use <code>size_t</code>.</td></tr>
-    <tr><td><code>_Atomic size_t</code></td><td><code>_Atomic</code> declares an atomic object; <code>size_t</code> is the unsigned integer type used for object sizes and indexes.</td><td>Each cursor is atomic, but the array elements remain ordinary <code>float</code> values.</td></tr>
-    <tr><td><code>atomic_init(&amp;object, value)</code></td><td>Initializes an atomic object before it is shared with concurrent code. It returns no value.</td><td>After checking the ring's arguments and before starting either thread: <code>atomic_init(&amp;q-&gt;read, 0);</code> and <code>atomic_init(&amp;q-&gt;write, 0);</code>.</td></tr>
-    <tr><td><code>atomic_load_explicit(&amp;object, order)</code></td><td>Reads one atomic object's current value and returns that value. The first argument is the object's address; the second specifies the ordering guarantee.</td><td><code>atomic_load_explicit(&amp;q-&gt;write, memory_order_relaxed)</code> returns a snapshot of the write cursor.</td></tr>
-    <tr><td><code>atomic_store_explicit(&amp;object, value, order)</code></td><td>Stores the second argument into the atomic object at the first argument, using the ordering in the third argument. It returns no value.</td><td><code>atomic_store_explicit(&amp;q-&gt;write, next, memory_order_release)</code> publishes the updated write cursor.</td></tr>
-    <tr><td><code>memory_order_relaxed</code></td><td>The operation is atomic, but it does not synchronize other memory accesses.</td><td>Used for the cursor this side alone writes; it needs a coherent atomic value, not an acquire operation.</td></tr>
-    <tr><td><code>memory_order_release</code></td><td>A store that publishes earlier work by this thread to a matching acquiring load.</td><td>Store the cursor only after writing the payload (or after finishing the read before freeing the slot).</td></tr>
-    <tr><td><code>memory_order_acquire</code></td><td>A load that, when it observes a value published by a release store, makes the work before that store visible to later operations in this thread.</td><td>Load the other side's cursor before reading its published payload or reusing its released slot.</td></tr>
-  </tbody></table>
-  <div class="callout info"><strong>Build the producer in small steps:</strong> (1) read its own <code>write</code> cursor; (2) calculate the next slot; (3) acquire-load the consumer's <code>read</code> cursor and reject full; (4) write <code>data[w]</code>; (5) release-store <code>write</code>. The consumer mirrors this: acquire-load <code>write</code>, read the payload, then release-store <code>read</code>. The payload access is ordinary memory; the cursor publication is what safely orders it.</div>
-  <div class="callout warn"><strong>Required setup:</strong> Before either thread starts, <code>q</code> and <code>q-&gt;data</code> must refer to valid objects, <code>capacity</code> must be a power of two and at least 2, <code>mask</code> must equal <code>capacity - 1</code>, and both atomic cursors must be initialized to 0 with <code>atomic_init</code>. Do not initialize, reset, or destroy the ring while either thread is using it.</div>
+  <h3>Declare the ring and its public functions</h3>
+  <p>We will write our own queue API, so first declare its data type and function signatures. The atomic operations are different: they are provided by C11 through <code>&lt;stdatomic.h&gt;</code>; include that header and learn each operation at the exact line where we use it rather than trying to define a second atomic library.</p>
   <pre><button class="copy">Copy</button><code><span class="kw">#include</span> &lt;stdatomic.h&gt;
 <span class="kw">#include</span> &lt;stdbool.h&gt;
 <span class="kw">#include</span> &lt;stddef.h&gt;
 
 <span class="kw">typedef struct</span> {
     <span class="ty">float</span> *data;
-    <span class="ty">size_t</span> capacity; <span class="cm">/* power of two, >= 2 */</span>
+    <span class="ty">size_t</span> capacity;
     <span class="ty">size_t</span> mask;
     _Atomic <span class="ty">size_t</span> read;
     _Atomic <span class="ty">size_t</span> write;
 } spsc_ring_t;
 
-<span class="ty">bool</span> <span class="fn">spsc_push</span>(spsc_ring_t *q, <span class="ty">float</span> value)
+<span class="ty">bool</span> <span class="fn">spsc_ring_init</span>(spsc_ring_t *q, <span class="ty">float</span> *storage, <span class="ty">size_t</span> capacity);
+<span class="ty">bool</span> <span class="fn">spsc_push</span>(spsc_ring_t *q, <span class="ty">float</span> value);
+<span class="ty">bool</span> <span class="fn">spsc_pop</span>(spsc_ring_t *q, <span class="ty">float</span> *out);</code></pre>
+  <p><code>&lt;stdbool.h&gt;</code> declares <code>bool</code>, <code>true</code>, and <code>false</code>; <code>&lt;stddef.h&gt;</code> declares <code>size_t</code>. In the type, <code>_Atomic size_t</code> means each cursor is an atomic integer; the sample array still contains ordinary <code>float</code>s. In the function declarations, <code>q</code> points to the ring, <code>storage</code> points to caller-owned samples, and <code>capacity</code> is the physical slot count. Init, push, and pop return <code>true</code> on success and <code>false</code> on invalid setup, full, or empty as applicable; <code>out</code> is where pop writes the removed sample. The caller must pass a valid ring to push/pop, initialize it first, keep its storage alive, and avoid concurrent reset; pop checks for a null <code>out</code> pointer.</p>
+  <h3>Define initialization before either thread starts</h3>
+  <p>The initializer validates the caller's storage and the power-of-two capacity, fills in the ordinary fields, then initializes each atomic cursor. In <code>atomic_init(&amp;object, initial_value)</code>, the first argument is the address of an atomic object and the second is its starting value; this operation returns no value and must happen before the object is used concurrently.</p>
+  <pre><button class="copy">Copy</button><code><span class="ty">bool</span> <span class="fn">spsc_ring_init</span>(spsc_ring_t *q, <span class="ty">float</span> *storage, <span class="ty">size_t</span> capacity)
+{
+    <span class="kw">if</span> (q == NULL || storage == NULL || capacity &lt; <span class="num">2</span> ||
+        (capacity &amp; (capacity - <span class="num">1</span>)) != <span class="num">0</span>)
+        <span class="kw">return false</span>;
+
+    q-&gt;data = storage;
+    q-&gt;capacity = capacity;
+    q-&gt;mask = capacity - <span class="num">1</span>;
+    atomic_init(&amp;q-&gt;read, <span class="num">0</span>);
+    atomic_init(&amp;q-&gt;write, <span class="num">0</span>);
+    <span class="kw">return true</span>;
+}</code></pre>
+  <p>The bit expression rejects non-power-of-two capacities; the earlier power-of-two section derives why it works for nonzero values. The <code>capacity &lt; 2</code> check also prevents a zero-sized or unusable ring. The caller must keep both <code>q</code> and <code>storage</code> alive while the queue is in use, and must not initialize, reset, or destroy it while either thread is accessing it.</p>
+  <h3>Define the producer: publish a sample</h3>
+  <p><code>atomic_load_explicit(&amp;object, order)</code> reads the atomic object at the given address and returns its value. <code>memory_order_relaxed</code> makes that cursor read atomic without synchronizing other memory; the producer uses it for <code>write</code>, the cursor it alone changes. The producer uses an acquire load for the consumer-owned <code>read</code> cursor so it does not reuse a slot before the consumer has released it.</p>
+  <pre><button class="copy">Copy</button><code><span class="ty">bool</span> <span class="fn">spsc_push</span>(spsc_ring_t *q, <span class="ty">float</span> value)
 {
     <span class="kw">const</span> <span class="ty">size_t</span> w = atomic_load_explicit(&amp;q-&gt;write, memory_order_relaxed);
     <span class="kw">const</span> <span class="ty">size_t</span> next = (w + <span class="num">1</span>) &amp; q-&gt;mask;
@@ -326,9 +335,11 @@ read_span_t  <span class="fn">ring_claim_read</span>(<span class="kw">const</spa
     q-&gt;data[w] = value;
     atomic_store_explicit(&amp;q-&gt;write, next, memory_order_release);
     <span class="kw">return true</span>;
-}
-
-<span class="ty">bool</span> <span class="fn">spsc_pop</span>(spsc_ring_t *q, <span class="ty">float</span> *out)
+}</code></pre>
+  <p><code>atomic_store_explicit(&amp;object, value, order)</code> writes the second argument to the atomic object at the first argument and returns no value. <code>memory_order_release</code> makes earlier work in this thread visible to a matching acquire load. That is why the payload assignment comes before publishing <code>write</code>. If <code>next == r</code>, the reserved-slot rule says the ring is full, so the function returns <code>false</code> without modifying it.</p>
+  <h3>Define the consumer: read and release a sample</h3>
+  <p>The consumer follows the same API, but owns <code>read</code>. Its relaxed load reads its own cursor; its acquire load checks the producer's published <code>write</code>. After the payload is copied to <code>*out</code>, a release store publishes that the slot can be reused.</p>
+  <pre><button class="copy">Copy</button><code><span class="ty">bool</span> <span class="fn">spsc_pop</span>(spsc_ring_t *q, <span class="ty">float</span> *out)
 {
     <span class="kw">const</span> <span class="ty">size_t</span> r = atomic_load_explicit(&amp;q-&gt;read, memory_order_relaxed);
     <span class="kw">const</span> <span class="ty">size_t</span> w = atomic_load_explicit(&amp;q-&gt;write, memory_order_acquire);
@@ -341,6 +352,7 @@ read_span_t  <span class="fn">ring_claim_read</span>(<span class="kw">const</spa
                           memory_order_release);
     <span class="kw">return true</span>;
 }</code></pre>
+  <p>The acquire load that observes the producer's release-published <code>write</code> makes the earlier payload write visible before <code>q-&gt;data[r]</code> is read. In the other direction, the producer's acquire load can observe this consumer's release-published <code>read</code> before reusing that slot. This publication path is why the payload itself can remain non-atomic in this SPSC design.</p>
   <div class="grid"><div class="card span-6"><h3>Producer ordering</h3><p>Write payload, then <strong>release-store</strong> the write cursor. The consumer’s acquire-load of that cursor ensures it sees the initialized payload before reading it.</p></div><div class="card span-6"><h3>Consumer ordering</h3><p>Read payload, then <strong>release-store</strong> the read cursor. The producer’s acquire-load prevents it from reusing that slot before the consumer has finished.</p></div></div>
   <h3>Further SPSC tuning</h3><ul><li>Cache the other side’s cursor locally and refresh only when an empty/full check would otherwise fail.</li><li>Batch cursor publication when latency policy permits.</li><li>Measure cache-line contention; consider separating cursor storage to reduce false sharing.</li><li>Check whether lock-free atomics are required and available on the target.</li><li>For ISR/main communication, follow the architecture and compiler’s documented synchronization rules; C atomics may or may not map to your environment’s interrupt model as intended.</li></ul>
   <div class="exercise" data-ex="9"><div class="exercise-head"><div><h3>Exercise 9 · Build and explain the SPSC API</h3><p>Use the explanations in this chapter to implement the SPSC initialization, push, and pop operations in a separate file.</p></div><span class="difficulty">Concurrency</span></div><ol><li>Document every API or standard operation you use: where it is declared, its arguments, return value or effects, and preconditions.</li><li>Implement initialization and both queue operations; include a short explanation for each atomic operation and memory order.</li><li>Trace an empty attempt, a successful transfer, a full attempt, and a transfer across wraparound. Record both cursors and payload values.</li><li>Compile with C11 warnings enabled and run the deterministic cases. Explain what each compiler option and test operation does before relying on it.</li></ol><details><summary>Check your reasoning</summary><div><p>The local cursor load is relaxed because that side is its only writer. The other cursor is acquire-loaded because it communicates with the other side. The payload must be written before the producer's release-store and read after the consumer's acquire-load; the consumer must finish reading before its release-store lets the producer reuse the slot.</p><p><code>atomic_load_explicit</code> returns a value; <code>atomic_store_explicit</code> and <code>atomic_init</code> do not. Each takes the address of the atomic object rather than a copied cursor value.</p></div></details><label class="task-check"><input type="checkbox"> I can explain and rebuild every API call and publication step.</label></div>
